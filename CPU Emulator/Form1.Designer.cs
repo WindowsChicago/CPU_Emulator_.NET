@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
             this.lzlabel_finish = new System.Windows.Forms.Label();
             this.label18 = new System.Windows.Forms.Label();
             this.textBoxMemUnit = new System.Windows.Forms.TextBox();
@@ -85,7 +86,14 @@
             this.label13 = new System.Windows.Forms.Label();
             this.listBoxInstMemory = new System.Windows.Forms.ListBox();
             this.textBoxMicroInst = new System.Windows.Forms.TextBox();
-            this.panelPipeline = new System.Windows.Forms.Panel();
+            this.btnQuickStart = new System.Windows.Forms.Button();
+            this.btnClear = new System.Windows.Forms.Button();
+            this.textBox_LT = new System.Windows.Forms.TextBox();
+            this.textBox_LA = new System.Windows.Forms.TextBox();
+            this.label26 = new System.Windows.Forms.Label();
+            this.label27 = new System.Windows.Forms.Label();
+            this.textBox_TEMP = new System.Windows.Forms.TextBox();
+            this.label28 = new System.Windows.Forms.Label();
             this.groupBoxGenericRegister.SuspendLayout();
             this.groupBoxOtherRegister.SuspendLayout();
             this.SuspendLayout();
@@ -131,7 +139,7 @@
             this.textBox_SR.Margin = new System.Windows.Forms.Padding(4);
             this.textBox_SR.Name = "textBox_SR";
             this.textBox_SR.ReadOnly = true;
-            this.textBox_SR.Size = new System.Drawing.Size(79, 34);
+            this.textBox_SR.Size = new System.Drawing.Size(79, 25);
             this.textBox_SR.TabIndex = 28;
             this.textBox_SR.Text = "0000";
             // 
@@ -142,7 +150,7 @@
             this.textBox_PC.Margin = new System.Windows.Forms.Padding(4);
             this.textBox_PC.Name = "textBox_PC";
             this.textBox_PC.ReadOnly = true;
-            this.textBox_PC.Size = new System.Drawing.Size(79, 34);
+            this.textBox_PC.Size = new System.Drawing.Size(79, 25);
             this.textBox_PC.TabIndex = 21;
             this.textBox_PC.Text = "0000";
             // 
@@ -502,6 +510,12 @@
             // 
             // groupBoxOtherRegister
             // 
+            this.groupBoxOtherRegister.Controls.Add(this.textBox_TEMP);
+            this.groupBoxOtherRegister.Controls.Add(this.label28);
+            this.groupBoxOtherRegister.Controls.Add(this.textBox_LT);
+            this.groupBoxOtherRegister.Controls.Add(this.textBox_LA);
+            this.groupBoxOtherRegister.Controls.Add(this.label26);
+            this.groupBoxOtherRegister.Controls.Add(this.label27);
             this.groupBoxOtherRegister.Controls.Add(this.textBox_DR);
             this.groupBoxOtherRegister.Controls.Add(this.label22);
             this.groupBoxOtherRegister.Controls.Add(this.textBox_PSW);
@@ -519,7 +533,6 @@
             this.groupBoxOtherRegister.Controls.Add(this.label20);
             this.groupBoxOtherRegister.Controls.Add(this.label23);
             this.groupBoxOtherRegister.Controls.Add(this.label24);
-            this.groupBoxOtherRegister.Font = new System.Drawing.Font("微软雅黑", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.groupBoxOtherRegister.Location = new System.Drawing.Point(12, 285);
             this.groupBoxOtherRegister.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.groupBoxOtherRegister.Name = "groupBoxOtherRegister";
@@ -556,7 +569,7 @@
             this.textBox_PSW.Location = new System.Drawing.Point(84, 348);
             this.textBox_PSW.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBox_PSW.Name = "textBox_PSW";
-            this.textBox_PSW.Size = new System.Drawing.Size(209, 34);
+            this.textBox_PSW.Size = new System.Drawing.Size(209, 25);
             this.textBox_PSW.TabIndex = 34;
             this.textBox_PSW.Text = "     0    0    0    0 ";
             // 
@@ -587,7 +600,7 @@
             this.textBox_MDR.Location = new System.Drawing.Point(222, 65);
             this.textBox_MDR.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBox_MDR.Name = "textBox_MDR";
-            this.textBox_MDR.Size = new System.Drawing.Size(79, 34);
+            this.textBox_MDR.Size = new System.Drawing.Size(79, 25);
             this.textBox_MDR.TabIndex = 30;
             this.textBox_MDR.Text = "0000";
             // 
@@ -597,7 +610,7 @@
             this.textBox_MAR.Location = new System.Drawing.Point(59, 65);
             this.textBox_MAR.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBox_MAR.Name = "textBox_MAR";
-            this.textBox_MAR.Size = new System.Drawing.Size(79, 34);
+            this.textBox_MAR.Size = new System.Drawing.Size(79, 25);
             this.textBox_MAR.TabIndex = 29;
             this.textBox_MAR.Text = "0000";
             // 
@@ -637,7 +650,7 @@
             this.textBox_BUS.Location = new System.Drawing.Point(235, 250);
             this.textBox_BUS.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBox_BUS.Name = "textBox_BUS";
-            this.textBox_BUS.Size = new System.Drawing.Size(79, 34);
+            this.textBox_BUS.Size = new System.Drawing.Size(79, 25);
             this.textBox_BUS.TabIndex = 22;
             this.textBox_BUS.Text = "0000";
             // 
@@ -779,15 +792,99 @@
             this.textBoxMicroInst.Location = new System.Drawing.Point(834, 71);
             this.textBoxMicroInst.Multiline = true;
             this.textBoxMicroInst.Name = "textBoxMicroInst";
-            this.textBoxMicroInst.Size = new System.Drawing.Size(430, 304);
+            this.textBoxMicroInst.Size = new System.Drawing.Size(494, 304);
             this.textBoxMicroInst.TabIndex = 64;
             // 
-            // panelPipeline
+            // btnQuickStart
             // 
-            this.panelPipeline.Location = new System.Drawing.Point(1270, 105);
-            this.panelPipeline.Name = "panelPipeline";
-            this.panelPipeline.Size = new System.Drawing.Size(402, 223);
-            this.panelPipeline.TabIndex = 65;
+            this.btnQuickStart.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.btnQuickStart.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
+            this.btnQuickStart.Font = new System.Drawing.Font("宋体", 12F);
+            this.btnQuickStart.Location = new System.Drawing.Point(972, 793);
+            this.btnQuickStart.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.btnQuickStart.Name = "btnQuickStart";
+            this.btnQuickStart.Size = new System.Drawing.Size(132, 55);
+            this.btnQuickStart.TabIndex = 65;
+            this.btnQuickStart.Text = "快速计算";
+            this.btnQuickStart.UseVisualStyleBackColor = false;
+            this.btnQuickStart.Click += new System.EventHandler(this.btnQuickStart_Click);
+            // 
+            // btnClear
+            // 
+            this.btnClear.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.btnClear.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
+            this.btnClear.Font = new System.Drawing.Font("宋体", 12F);
+            this.btnClear.Location = new System.Drawing.Point(1184, 793);
+            this.btnClear.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.btnClear.Name = "btnClear";
+            this.btnClear.Size = new System.Drawing.Size(131, 55);
+            this.btnClear.TabIndex = 66;
+            this.btnClear.Text = "清    空";
+            this.btnClear.UseVisualStyleBackColor = false;
+            this.btnClear.Click += new System.EventHandler(this.btnClear_Click);
+            // 
+            // textBox_LT
+            // 
+            this.textBox_LT.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBox_LT.Location = new System.Drawing.Point(224, 161);
+            this.textBox_LT.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.textBox_LT.Multiline = true;
+            this.textBox_LT.Name = "textBox_LT";
+            this.textBox_LT.Size = new System.Drawing.Size(79, 25);
+            this.textBox_LT.TabIndex = 40;
+            this.textBox_LT.Text = "0000";
+            // 
+            // textBox_LA
+            // 
+            this.textBox_LA.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBox_LA.Location = new System.Drawing.Point(63, 160);
+            this.textBox_LA.Margin = new System.Windows.Forms.Padding(4);
+            this.textBox_LA.Name = "textBox_LA";
+            this.textBox_LA.ReadOnly = true;
+            this.textBox_LA.Size = new System.Drawing.Size(79, 25);
+            this.textBox_LA.TabIndex = 39;
+            this.textBox_LA.Text = "0000";
+            // 
+            // label26
+            // 
+            this.label26.AutoSize = true;
+            this.label26.Font = new System.Drawing.Font("宋体", 12F);
+            this.label26.Location = new System.Drawing.Point(18, 160);
+            this.label26.Name = "label26";
+            this.label26.Size = new System.Drawing.Size(29, 20);
+            this.label26.TabIndex = 38;
+            this.label26.Text = "LA";
+            // 
+            // label27
+            // 
+            this.label27.AutoSize = true;
+            this.label27.Font = new System.Drawing.Font("宋体", 12F);
+            this.label27.Location = new System.Drawing.Point(175, 161);
+            this.label27.Name = "label27";
+            this.label27.Size = new System.Drawing.Size(29, 20);
+            this.label27.TabIndex = 37;
+            this.label27.Text = "LT";
+            // 
+            // textBox_TEMP
+            // 
+            this.textBox_TEMP.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBox_TEMP.Location = new System.Drawing.Point(165, 200);
+            this.textBox_TEMP.Margin = new System.Windows.Forms.Padding(4);
+            this.textBox_TEMP.Name = "textBox_TEMP";
+            this.textBox_TEMP.ReadOnly = true;
+            this.textBox_TEMP.Size = new System.Drawing.Size(79, 25);
+            this.textBox_TEMP.TabIndex = 42;
+            this.textBox_TEMP.Text = "0000";
+            // 
+            // label28
+            // 
+            this.label28.AutoSize = true;
+            this.label28.Font = new System.Drawing.Font("宋体", 12F);
+            this.label28.Location = new System.Drawing.Point(109, 200);
+            this.label28.Name = "label28";
+            this.label28.Size = new System.Drawing.Size(49, 20);
+            this.label28.TabIndex = 41;
+            this.label28.Text = "TEMP";
             // 
             // Form1
             // 
@@ -795,7 +892,8 @@
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.White;
             this.ClientSize = new System.Drawing.Size(1684, 887);
-            this.Controls.Add(this.panelPipeline);
+            this.Controls.Add(this.btnClear);
+            this.Controls.Add(this.btnQuickStart);
             this.Controls.Add(this.textBoxMicroInst);
             this.Controls.Add(this.listBoxInstMemory);
             this.Controls.Add(this.label13);
@@ -821,6 +919,7 @@
             this.Controls.Add(this.listBoxMachineInst);
             this.Controls.Add(this.listBoxAssemInst);
             this.DoubleBuffered = true;
+            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.Name = "Form1";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
@@ -893,7 +992,14 @@
         private System.Windows.Forms.Label label13;
         private System.Windows.Forms.ListBox listBoxInstMemory;
         private System.Windows.Forms.TextBox textBoxMicroInst;
-        private System.Windows.Forms.Panel panelPipeline;
+        private System.Windows.Forms.Button btnQuickStart;
+        private System.Windows.Forms.Button btnClear;
+        private System.Windows.Forms.TextBox textBox_TEMP;
+        private System.Windows.Forms.Label label28;
+        private System.Windows.Forms.TextBox textBox_LT;
+        private System.Windows.Forms.TextBox textBox_LA;
+        private System.Windows.Forms.Label label26;
+        private System.Windows.Forms.Label label27;
     }
 }
 

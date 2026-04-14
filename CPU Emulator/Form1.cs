@@ -16,8 +16,6 @@ namespace CPU_Emulator
 
     public partial class Form1 : Form
     {
-        // 在Form1类中添加私有字段
-        private bool isFirstStep = true;
         String[] MM = new string[65536];   //主存
         int PC = 32;                    //16进制的1000，PC从1000开始
         int X;                            //变址寻址的位移量  /*HSVNZC*/
@@ -63,19 +61,12 @@ namespace CPU_Emulator
             autoTimer = new System.Windows.Forms.Timer();
             autoTimer.Interval = 300; // 300毫秒 = 0.3秒
             autoTimer.Tick += new EventHandler(AutoTimer_Tick);
-
-            // 初始化流水线面板
-            panelPipeline.Paint += (s, args) => DrawPipeline();
-            // 初始化流水线状态
-            pipelineGrid.Clear();
-            for (int i = 0; i < 4; i++) // 4个功能段
-            {
-                pipelineGrid.Add(new List<int>());
-            }
-            currentCycle = 0;
-            DrawPipeline(); // 绘制初始状态
-                            // 在Form1_Load中初始化isFirstStep
-            isFirstStep = true; // 添加到Form1_Load方法末尾
+            // 初始化时禁用按钮
+            btnAutoStart.Enabled = false;
+            btnOneStep.Enabled = false;
+            btnReset.Enabled = false;
+            btnQuickStart.Enabled = false;
+            btnClear.Enabled = false;
         }
         // 定时器的Tick事件处理
         private void AutoTimer_Tick(object sender, EventArgs e)
@@ -84,6 +75,7 @@ namespace CPU_Emulator
             if (lzlabel_finish.Text != "已执行完毕！")
             {
                 btnOneStep_Click(this, EventArgs.Empty);
+
             }
             else
             {
@@ -91,6 +83,7 @@ namespace CPU_Emulator
                 isAutoExecuting = false;
                 //MessageBox.Show("已执行完毕！");
             }
+
         }
 
         /******************通用复位函数****************/
@@ -138,15 +131,12 @@ namespace CPU_Emulator
             times = 0;
             circle = 0;
             PC = 32;
+            // 新增寄存器复位
+            textBox_LA.Text = "0000";
+            textBox_LT.Text = "0000";
+            textBox_TEMP.Text = "0000";
 
-            // 初始化流水线状态
-            pipelineGrid.Clear();
-            for (int i = 0; i < 4; i++) // 4个功能段
-            {
-                pipelineGrid.Add(new List<int>());
-            }
-            currentCycle = 0;
-            DrawPipeline(); // 绘制初始状态
+
         }
 
         /*---------------- 汇编指令和机器指令同步选中状态------------------*/
@@ -183,8 +173,18 @@ namespace CPU_Emulator
                 string file = dialog.FileName;
                 StreamReader sr = new StreamReader(file, Encoding.Default);
                 String line;
-                while ((line = sr.ReadLine()) != null)       //按行读取 line为每行的数据
+                /*while ((line = sr.ReadLine()) != null)       //按行读取 line为每行的数据
                 {
+                    listBoxAssemInst.Items.Add(line.ToUpper());
+                }*/
+                while ((line = sr.ReadLine()) != null)
+                {
+                    // 检查指令有效性
+                    if (!IsInstructionValid(line))
+                    {
+                        MessageBox.Show($"非法指令: {line}", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        continue;
+                    }
                     listBoxAssemInst.Items.Add(line.ToUpper());
                 }
             }
@@ -204,11 +204,35 @@ namespace CPU_Emulator
                     listBoxInstMemory.Items.Add(instAddr + ":" + instValue);
                 }
             }
+            // 在文件导入成功后启用按钮
+            if (listBoxAssemInst.Items.Count > 0)
+            {
+                btnAutoStart.Enabled = true;
+                btnOneStep.Enabled = true;
+                btnReset.Enabled = true;
+                btnQuickStart.Enabled = true;
+                btnClear.Enabled = true;
+            }
         }
 
         //手动输入指令
         private void btnManualExe_Click(object sender, EventArgs e)
         {
+            if (string.IsNullOrWhiteSpace(textBoxManualExe.Text))
+            {
+                MessageBox.Show("输入指令！");
+                return;
+            }
+
+            string assemblyInstruction = textBoxManualExe.Text;
+
+            // 检查指令有效性
+            if (!IsInstructionValid(assemblyInstruction))
+            {
+                MessageBox.Show($"非法指令: {assemblyInstruction}", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                textBoxManualExe.Clear();
+                return;
+            }
             // MessageBox.Show(textBox_ShouDong.Text);
             if (textBoxManualExe.Text == "")
             {
@@ -222,7 +246,7 @@ namespace CPU_Emulator
                 sw1.Close();
                 fs2.Close();
 
-                string assemblyInstruction = textBoxManualExe.Text;
+                //string assemblyInstruction = textBoxManualExe.Text;
                 listBoxAssemInst.Items.Add(assemblyInstruction);
 
                 string machineCode = AssemToMachineCode(assemblyInstruction);
@@ -236,6 +260,15 @@ namespace CPU_Emulator
 
                 textBoxManualExe.Clear();
 
+            }
+            // 在手动输入成功后启用按钮
+            if (listBoxAssemInst.Items.Count > 0)
+            {
+                btnAutoStart.Enabled = true;
+                btnOneStep.Enabled = true;
+                btnReset.Enabled = true;
+                btnQuickStart.Enabled = true;
+                btnClear.Enabled = true;
             }
         }
 
@@ -279,11 +312,29 @@ namespace CPU_Emulator
             }
             if (listBoxInstCycle.SelectedIndex == 0)
             {
+                /*
                 PC += 2;        //FT周期 PC自加
                 textBox_PC.Text = string.Format("{0:X4}", PC);
                 textBox_BUS.Text = string.Format("{0:X4}", PC);
+                textBox_LT.Text = string.Format("{0:X4}", PC); // 新增：更新LT寄存器
                 textBox_MDR.Text = "0000";
                 textBox_MAR.Text = "0000";
+                */
+
+                // 修改后:
+                int oldPC = PC; // 保存当前PC
+                PC += 2;        // PC自增
+                textBox_PC.Text = string.Format("{0:X4}", PC);
+                textBox_MAR.Text = string.Format("{0:X4}", oldPC); // MAR=旧PC
+                textBox_BUS.Text = string.Format("{0:X4}", oldPC); // BUS=旧PC
+                string highByte = MM[oldPC];
+                string lowByte = MM[oldPC + 1];
+                string instruction = highByte + lowByte;
+                textBox_MDR.Text = Convert.ToInt32(instruction, 2).ToString("X4");
+                textBox_IR.Text = instruction;
+                textBox_LT.Text = string.Format("{0:X4}", PC); // LT=新PC
+                //
+
                 string temp = listBoxMachineInst.Items[times].ToString();
                 textBox_IR.Text = temp.Replace(" ", "");
                 //新增输出修改
@@ -294,6 +345,8 @@ namespace CPU_Emulator
                 sw.Close();
                 fs.Close();
                 SaveData(0);  // 注意：实际不会输出内容（只处理a=3）
+                // 更新LA寄存器 (CLEAR LA)
+                textBox_LA.Text = "0000";
             }
             if (listBoxInstCycle.SelectedIndex == 0)
             {
@@ -350,6 +403,7 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num1_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num1_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num1);
+                        UpdateLATemp(temp2);  // 新增
                     }
                     else if (temp2 == "001" || temp2 == "010")  //ST (R)//ST (R)+
                     {
@@ -361,6 +415,7 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num1_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num1_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        UpdateLATemp(temp2);  // 新增
                     }
                     else if (temp2 == "011")   //ST @(R)+
                     {
@@ -373,6 +428,17 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num1_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num1_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        UpdateLATemp(temp2);  // 新增
+
+                    }
+                    // 在每种寻址方式设置BUS后添加：
+                    if (temp2 == "001" || temp2 == "100")
+                    {
+                        textBox_LA.Text = textBox_BUS.Text; // 更新LA
+                    }
+                    if (temp2 == "011")
+                    {
+                        textBox_TEMP.Text = textBox_BUS.Text; // 更新TEMP
                     }
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(ST_MicroInst(temp2, temp3) + Environment.NewLine);
@@ -385,6 +451,7 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num2);
+                        UpdateLATemp(temp4);  // 新增
                     }
                     else if (temp4 == "001" || temp4 == "010")  //ST (R)//ST (R)+
                     {
@@ -396,6 +463,7 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        UpdateLATemp(temp4);  // 新增
                     }
                     else if (temp4 == "011")   //ST @(R)+
                     {
@@ -408,6 +476,7 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        UpdateLATemp(temp4);  // 新增
                     }
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(ST_MicroInst(temp4, temp5) + Environment.NewLine);
@@ -420,6 +489,7 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num2);
+                        UpdateLATemp(temp2);  // 新增
                     }
                     else if (temp4 == "001" || temp4 == "010")  //ST (R)//ST (R)+
                     {
@@ -431,6 +501,7 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        UpdateLATemp(temp2);  // 新增
                     }
                     else if (temp4 == "011")   //ST @(R)+
                     {
@@ -443,6 +514,7 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        UpdateLATemp(temp2);  // 新增
                     }
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(ST_MicroInst(temp4, temp5) + Environment.NewLine);
@@ -455,6 +527,7 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num2);
+                         UpdateLATemp(temp2);  // 新增
                     }
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(ST_MicroInst(temp2, temp3) + Environment.NewLine);
@@ -468,6 +541,8 @@ namespace CPU_Emulator
                     textBox_MAR.Text = "0000";
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText("ST:\r\nRs->BUS,BUS->SR\r\n" + Environment.NewLine);
+                    textBox_LA.Text = textBox_BUS.Text;  // 新增
+                    UpdateLATemp(temp2);  // 新增
                 }
                 else if (temp1 == "1001")//ld
                 {
@@ -478,8 +553,27 @@ namespace CPU_Emulator
                     textBox_MAR.Text = String.Format("{0:X4}", adr);
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(ST_MicroInst("000", "111") + Environment.NewLine);
+                    UpdateLATemp(temp2);  // 新增
                 }
                 SaveData(1);
+                // 更新TEMP寄存器（如果有BUS->TEMP操作）
+                if (temp1 == "0111" || temp1 == "1000") // JMP或JC指令
+                {
+                    textBox_TEMP.Text = textBox_BUS.Text;
+                }
+                if (temp2 == "001" || temp2 == "010" || temp2 == "100")
+                {
+                    textBox_LA.Text = textBox_BUS.Text; // 更新LA
+                }
+                if (temp2 == "011")
+                {
+                    textBox_TEMP.Text = textBox_BUS.Text; // 更新TEMP
+                }
+                // 在自增操作后添加LT更新
+                if (temp2 == "010" || temp2 == "011")
+                {
+                    textBox_LT.Text = textBoxes[num1].Text; // 自增后的值->LT
+                }
             }
             if (listBoxInstCycle.SelectedIndex == 2)
             {
@@ -515,6 +609,7 @@ namespace CPU_Emulator
                     textBox_BUS.Text = "0000";
                     textBox_MDR.Text = "0000";
                     textBox_MAR.Text = "0000";
+                    UpdateLATemp(temp2);  // 新增
                 }
                 else if (temp1 == "0001" || temp1 == "0010" || temp1 == "0011" || temp1 == "1010" || temp1 == "1001")//add\sub\mul\mov\ld
                 {
@@ -524,6 +619,7 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num2);
+                        UpdateLATemp(temp2);  // 新增
                     }
                     else if (temp4 == "001" || temp4 == "010")  //ST (R)//ST (R)+
                     {
@@ -535,6 +631,7 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        UpdateLATemp(temp2);  // 新增
                     }
                     else if (temp4 == "011")   //ST @(R)+
                     {
@@ -547,6 +644,7 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        UpdateLATemp(temp2);  // 新增
                     }
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(DT_MicroInst(temp4, temp5) + Environment.NewLine);
@@ -562,6 +660,7 @@ namespace CPU_Emulator
                    // }
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(DT_MicroInst(temp4, temp3) + Environment.NewLine);
+                    UpdateLATemp(temp2);  // 新增
                 }
                 else if (temp1 == "1110")//ldi
                 {
@@ -574,6 +673,7 @@ namespace CPU_Emulator
                     textBox_MAR.Text = String.Format("{0:X4}", num2);
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText("DT:\r\nRd->BUS,BUS->LA\r\n" + Environment.NewLine);
+                    UpdateLATemp(temp2);  // 新增
                 }
                 else if (temp1 == "1111")//st
                 {
@@ -584,8 +684,28 @@ namespace CPU_Emulator
                     textBox_MAR.Text = String.Format("{0:X4}", adr);
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(DT_MicroInst("000", "111") + Environment.NewLine);
+                    UpdateLATemp(temp2);  // 新增
                 }
                 SaveData(2);
+                // 在DT周期（SelectedIndex == 2）中添加：
+                if (temp4 == "001" || temp4 == "010" || temp4 == "100")
+                {
+                    textBox_LA.Text = textBox_BUS.Text; // 更新LA
+                }
+                if (temp4 == "011")
+                {
+                    textBox_TEMP.Text = textBox_BUS.Text; // 更新TEMP
+                }
+                // 在自增操作后添加LT更新
+                if (temp4 == "010" || temp4 == "011")
+                {
+                    textBox_LT.Text = textBoxes[num2].Text; // 自增后的值->LT
+                }
+                // 在跳转指令后添加TEMP更新
+                if (temp1 == "0111" || temp1 == "1000")
+                {
+                    textBox_TEMP.Text = textBox_BUS.Text; // 目标地址->TEMP
+                }
             }
             if (listBoxInstCycle.SelectedIndex == 3)
             {
@@ -638,34 +758,6 @@ namespace CPU_Emulator
                     lzlabel_finish.Text = " ";
                 }
             }
-
-            // 扩展流水线网格到当前周期
-            for (int i = 0; i < 4; i++)
-            {
-                while (pipelineGrid[i].Count <= currentCycle)
-                {
-                    pipelineGrid[i].Add(-1); // -1 表示空闲
-                }
-            }
-
-            // 如果是第一次执行，确保在T0周期记录
-            if (isFirstStep)
-            {
-                pipelineGrid[circle][currentCycle] = times;
-                isFirstStep = false;
-            }
-            else
-            {
-                // 记录当前指令在当前功能段
-                pipelineGrid[circle][currentCycle] = times;
-            }
-
-            // 增加时钟周期计数
-            currentCycle++;
-
-            // 使用Invalidate代替直接绘制
-            panelPipeline.Invalidate();
-
             circle += 1;
         }
         //开始执行按钮
@@ -683,7 +775,6 @@ namespace CPU_Emulator
                 isAutoExecuting = true;
                 autoTimer.Start();
             }
-
         }
 
         //重置
@@ -699,7 +790,6 @@ namespace CPU_Emulator
             fs2.Close();
             ResetData();
             lzlabel_finish.Text = " ";
-            DrawPipeline(); // 确保重置后重绘
         }
 
         //保存文件
@@ -1689,6 +1779,8 @@ namespace CPU_Emulator
                             listBoxMemory.SelectedIndex = adr_dec;
                         }
                     }
+                    textBox_LT.Text = string.Format("{0:X4}", num);  // 新增
+
                 }
 
                 /*--------------- JMP --------------------------*/
@@ -1996,6 +2088,16 @@ namespace CPU_Emulator
                 }
 
             }
+            if (strArray[0] == "0001" || // ADD
+    strArray[0] == "0010" || // SUB
+    strArray[0] == "0011" || // MUL
+    strArray[0] == "0100" || // INC
+    strArray[0] == "0101" || // DEC
+    strArray[0] == "0110")   // NEG
+            {
+                // 计算完成后更新LT寄存器
+                textBox_LT.Text = string.Format("{0:X4}", num);
+            }
         }
         //通用PSW状态刷新器
         private void SetPSW(int v, int c, int n, int z)
@@ -2073,6 +2175,15 @@ namespace CPU_Emulator
                 PC += 2;
                 textBox_PC.Text = string.Format("{0:X4}", PC);
             }
+            // 添加寄存器更新
+            if (addrMode == "010" || addrMode == "011")
+            {
+                textBox_LT.Text = regTextBoxes[regIndex].Text; // 自增值->LT
+            }
+            if (addrMode == "001" || addrMode == "100")
+            {
+                textBox_LA.Text = string.Format("{0:X4}", address); // 地址->LA
+            }
 
             return (value, address);
         }
@@ -2083,111 +2194,103 @@ namespace CPU_Emulator
             return binaryNum.PadLeft(8, '0'); // 保证返回8位
         }
 
-        // 在 Form1 类中添加以下变量
-        private List<List<int>> pipelineGrid = new List<List<int>>();
-        private int currentCycle = 0;
-        private int maxDisplayCycles = 15; // 最多显示15个时钟周期
-
-        private void DrawPipeline()
+        private void btnQuickStart_Click(object sender, EventArgs e)
         {
-            if (panelPipeline == null) return;
-
-            using (Graphics g = panelPipeline.CreateGraphics())
+            FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+            StreamWriter sw1 = new StreamWriter(fs2);
+            sw1.WriteLine("开始执行汇编指令");
+            sw1.Close();
+            fs2.Close();
+            btnOneStep_Click(this, e);
+            while (lzlabel_finish.Text != "已执行完毕！")
             {
-                g.Clear(Color.White);
-                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-
-                // 设置绘制参数
-                int cellSize = 25;
-                int margin = 30;
-                int startX = margin;
-                int startY = margin;
-
-                // 绘制功能段标签
-                string[] stageNames = { "取指 FT", "源操作 ST", "目的操作 DT", "执行 ET" };
-                Font stageFont = new Font("Microsoft YaHei", 8, FontStyle.Bold);
-
-                for (int i = 0; i < 4; i++)
-                {
-                    g.DrawString(stageNames[i], stageFont, Brushes.Black, 5, startY + i * cellSize + 5);
-                }
-
-                // 确定显示的周期范围
-                int startCycle = Math.Max(0, currentCycle - maxDisplayCycles);
-                int displayCycles = Math.Min(maxDisplayCycles, currentCycle);
-
-                // 绘制周期标签
-                for (int cycle = 0; cycle < displayCycles; cycle++)
-                {
-                    int actualCycle = startCycle + cycle;
-                    g.DrawString($"T{actualCycle}", stageFont, Brushes.Black,
-                                 startX + cycle * cellSize + 5, startY - 20);
-                }
-
-                // 绘制流水线网格
-                for (int stage = 0; stage < 4; stage++)
-                {
-                    for (int cycle = 0; cycle < displayCycles; cycle++)
-                    {
-                        int actualCycle = startCycle + cycle;
-
-                        if (actualCycle < pipelineGrid[stage].Count)
-                        {
-                            int instIndex = pipelineGrid[stage][actualCycle];
-
-                            // 修改：在ET阶段，如果当前为空闲，且上一周期有指令，则显示上一周期的指令
-                            if (stage == 3 && instIndex == -1 && actualCycle > 0)
-                            {
-                                if (actualCycle - 1 < pipelineGrid[stage].Count)
-                                {
-                                    int prevIndex = pipelineGrid[stage][actualCycle - 1];
-                                    if (prevIndex >= 0)
-                                    {
-                                        instIndex = prevIndex;
-                                    }
-                                }
-                            }
-
-                            Rectangle rect = new Rectangle(
-                                startX + cycle * cellSize,
-                                startY + stage * cellSize,
-                                cellSize - 2,
-                                cellSize - 2
-                            );
-
-                            if (instIndex >= 0)
-                            {
-                                Color cellColor = GetInstructionColor(instIndex);
-                                using (Brush brush = new SolidBrush(cellColor))
-                                {
-                                    g.FillRectangle(brush, rect);
-                                }
-                                g.DrawString($"I{instIndex}", this.Font, Brushes.White,
-                                             rect.X + 3, rect.Y + 5);
-                            }
-                            else
-                            {
-                                g.FillRectangle(Brushes.White, rect);
-                            }
-
-                            g.DrawRectangle(Pens.Gray, rect);
-                        }
-                    }
-                }
+                btnOneStep_Click(this, e);
             }
         }
 
-        // 为不同指令生成不同颜色
-        private Color GetInstructionColor(int instIndex)
+        private void btnClear_Click(object sender, EventArgs e)
         {
-            // 使用指令索引生成不同颜色
-            return Color.FromArgb(
-                128,
-                (instIndex * 50) % 256,
-                (instIndex * 100) % 256,
-                (instIndex * 150) % 256
-            );
+            // 停止自动执行
+            autoTimer.Stop();
+            isAutoExecuting = false;
+
+            // 调用现有的重置功能
+            ResetData();
+
+            // 清空指令相关控件
+            listBoxAssemInst.Items.Clear();
+            listBoxMachineInst.Items.Clear();
+            listBoxInstMemory.Items.Clear();
+
+            // 重置执行状态
+            times = 0;
+            timeso = 0;
+            circle = 0;
+            PC = 32;
+            textBox_PC.Text = "0020";
+
+            // 清空微指令显示
+            textBoxMicroInst.Clear();
+
+            // 清除完成提示
+            lzlabel_finish.Text = " ";
+
+            // 记录操作日志
+            FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+            StreamWriter sw1 = new StreamWriter(fs2);
+            sw1.WriteLine("清空所有指令和状态");
+            sw1.Close();
+            fs2.Close();
+            btnAutoStart.Enabled = false;
+            btnOneStep.Enabled = false;
+            btnReset.Enabled = false;
+            btnQuickStart.Enabled = false;
+            btnClear.Enabled = false;
         }
 
+        // 在类中添加检查指令有效性的方法
+        private bool IsInstructionValid(string instruction)
+        {
+            // 分割指令字符串获取操作码
+            string[] parts = instruction.Split(new char[] { ' ', ',', '，' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) return false;
+
+            string opcode = parts[0].ToUpper();
+            return s1.Contains(opcode);
+        }
+
+        private void UpdateLATemp(string addrMode)
+        {
+            if (addrMode == "001" || addrMode == "100")
+            {
+                textBox_LA.Text = textBox_BUS.Text;
+            }
+            if (addrMode == "011")
+            {
+                textBox_TEMP.Text = textBox_BUS.Text;
+            }
+        }
+
+        private int CalculateEffectiveAddress(string mode, int regIndex)
+        {
+            switch (mode)
+            {
+                case "001": // (R)
+                    return Convert.ToInt32(MM[regIndex], 2);
+                case "010": // (R)+
+                    int addr = Convert.ToInt32(MM[regIndex], 2);
+                    MM[regIndex] = DecToBin(addr + 1);
+                    return addr;
+                case "011": // @(R)+
+                    int ptr = Convert.ToInt32(MM[regIndex], 2);
+                    int effAddr = Convert.ToInt32(MM[ptr], 2);
+                    MM[regIndex] = DecToBin(ptr + 1);
+                    return effAddr;
+                case "100": // X(R)
+                    return Convert.ToInt32(MM[regIndex], 2) + X;
+                default:
+                    return 0;
+            }
+        }
     }
 }
