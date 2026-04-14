@@ -17,13 +17,11 @@ namespace CPU_Emulator
 
     public partial class Form1 : Form
     {
-        String[] MM = new string[65536];   //主存
-        int PC = 32;                    //16进制的1000，PC从1000开始
-        int X;                            //变址寻址的位移量  /*HSVNZC*/
-        string[] s1 = { "NOP", "ADD", "SUB", "MUL", "INC", "DEC", "NEG", "JMP", "JC", "MOV", "LDI", "LD", "ST" };
-        string[] s2 = { "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1010", "1110", "1001", "1111" };
-        string[] s3 = { "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7" };
-        string[] s4 = { "000", "001", "010", "011", "100", "101", "110", "111" };
+        String[] DataMem = new string[65536];  
+        int PC = 32;                    //PC从16进制的1000开始
+        int X;                           //变址寻址的位移量
+        string[] op_name = { "NOP", "ADD", "SUB", "MUL", "INC", "DEC", "NEG", "JMP", "JC", "MOV", "LDI", "LD", "ST" };
+        string[] op_maccode = { "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1010", "1110", "1001", "1111" };
 
         // 在类中添加定时器变量
         private System.Windows.Forms.Timer autoTimer;
@@ -39,15 +37,13 @@ namespace CPU_Emulator
             // 初始化全部65536个存储单元
             for (int count = 0; count < 65536; count++)
             {
-                MM[count] = "00000000";
-                // 只在前256项添加到列表框（避免性能问题）
+                DataMem[count] = "00000000";
+                // 只在前256项添加到列表框
                 if (count < 256)
                 {
                     listBoxMemory.Items.Add(count.ToString("X4") + ":" + "00000000");
                 }
-
             }
-
             // 初始化指令存储器显示
             listBoxInstMemory.Items.Clear();
 
@@ -60,15 +56,16 @@ namespace CPU_Emulator
             textBoxPC.Text = string.Format("{0:X4}", PC);
             // 初始化定时器
             autoTimer = new System.Windows.Forms.Timer();
-            autoTimer.Interval = 300; // 300毫秒 = 0.3秒
+            autoTimer.Interval = 300; // 300ms
             autoTimer.Tick += new EventHandler(AutoTimer_Tick);
-            // 初始化时禁用按钮
+
+            // 初始化时禁用部分按钮
             btnAutoStart.Enabled = false;
             btnOneStep.Enabled = false;
             btnReset.Enabled = false;
             btnQuickStart.Enabled = false;
             btnClear.Enabled = false;
-            // ===== 新增代码 =====
+
             // 绑定同步事件
             textBoxLT.TextChanged += (s, ev) => textBoxLT2.Text = textBoxLT.Text;
             textBoxLA.TextChanged += (s, ev) => textBoxLA2.Text = textBoxLA.Text;
@@ -93,11 +90,11 @@ namespace CPU_Emulator
             textBoxMAR2.Text = textBoxMAR.Text;
             textBoxMDR2.Text = textBoxMDR.Text;
         }
-        // 定时器的Tick事件处理
+
+        // 自律执行定时器Tick行为
         private void AutoTimer_Tick(object sender, EventArgs e)
         {
-            // 如果还没有执行完毕
-            if (lzlabel_finish.Text != "已执行完毕！")
+            if (label_finish.Text != "执行完毕")
             {
                 btnOneStep_Click(this, EventArgs.Empty);
 
@@ -106,42 +103,34 @@ namespace CPU_Emulator
             {
                 autoTimer.Stop();
                 isAutoExecuting = false;
-                //MessageBox.Show("已执行完毕！");
             }
 
         }
 
-        /******************通用复位函数****************/
+        //数据及状态复位函数
         private void ResetData()
         {
+            //高亮状态复位
             highlightTokens.Clear();
-
             Action<Control> resetBackground = ctrl => {
                 if (ctrl is TextBox)
                 {
                     ctrl.BackColor = SystemColors.Window;
                 }
             };
-
-            // 通用寄存器组
             foreach (Control ctrl in groupBoxGenericRegister.Controls)
             {
                 resetBackground(ctrl);
             }
-
-            // 其他寄存器组
             foreach (Control ctrl in groupBoxOtherRegister.Controls)
             {
                 resetBackground(ctrl);
             }
-
-            // 特殊寄存器
             textBoxLA.BackColor = SystemColors.Window;
             textBoxLT.BackColor = SystemColors.Window;
             textBoxTEMP.BackColor = SystemColors.Window;
 
-            // ... 原有的复位代码保持不变 ...
-            // 寄存器组复位
+            // 寄存器组数据复位
             foreach (Control i in groupBoxGenericRegister.Controls)
             {
                 if (i is TextBox)
@@ -151,8 +140,6 @@ namespace CPU_Emulator
                     else i.Text = "0000";
                 }
             }
-
-            //寄存器组复位 遍历
             foreach (Control i in groupBoxGenericRegister.Controls)
             {
                 if (i is TextBox)
@@ -162,7 +149,7 @@ namespace CPU_Emulator
                     else i.Text = "0000";
                 }
             }
-            //其他寄存器组复位 遍历
+            //其他寄存器组数据复位
             foreach (Control i in groupBoxOtherRegister.Controls)
             {
                 if (i is TextBox)
@@ -175,7 +162,7 @@ namespace CPU_Emulator
             }
             for (int count = 0; count < 65536; count++)//将“内存”全格式化为0F
             {
-                MM[count] = "00000000";
+                DataMem[count] = "00000000";
             }
             listBoxInstCycle.SelectedIndex = 0;
             listBoxAssemInst.SelectedIndex = 0;
@@ -184,8 +171,11 @@ namespace CPU_Emulator
             textBoxMemUnit.Text = null;
 
             textBoxMicroInst.Clear();
+            textBoxLA.Text = "0000";
+            textBoxLT.Text = "0000";
+            textBoxTEMP.Text = "0000";
 
-            // 清空并重新添加前256项到列表框
+            // 清空内存
             listBoxMemory.Items.Clear();
             for (int count = 0; count < 256; count++)
             {
@@ -194,15 +184,9 @@ namespace CPU_Emulator
             times = 0;
             circle = 0;
             PC = 32;
-            // 新增寄存器复位
-            textBoxLA.Text = "0000";
-            textBoxLT.Text = "0000";
-            textBoxTEMP.Text = "0000";
-
-
         }
 
-        /*---------------- 汇编指令和机器指令同步选中状态------------------*/
+        //汇编指令、机器指令和指令存储器状态同步
         private void listBoxAssemInst_SelectedIndexChanged(object sender, EventArgs e)
         {
             listBoxMachineInst.SelectedIndex = listBoxAssemInst.SelectedIndex;
@@ -217,18 +201,17 @@ namespace CPU_Emulator
         }
 
 
-        /*************打开汇编指令文件****************/
-        //打开文件
+        //打开汇编程序文件
         private void btnOpenFile_Click(object sender, EventArgs e)
         {
-            FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+            FileStream fs2 = new FileStream("测试分析.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
-            sw1.WriteLine("导入汇编指令文件");
+            sw1.WriteLine("//从文件导入汇编指令");
             sw1.Close();
             fs2.Close();
             OpenFileDialog dialog = new OpenFileDialog();
             dialog.Multiselect = false;                     //该值确定是否可以选择多个文件
-            dialog.Title = "选择.data文件";
+            dialog.Title = "选择汇编程序文件";
             dialog.Filter = "data文件(*.data)|*.data";
             dialog.InitialDirectory = System.Windows.Forms.Application.StartupPath;
             if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
@@ -236,10 +219,6 @@ namespace CPU_Emulator
                 string file = dialog.FileName;
                 StreamReader sr = new StreamReader(file, Encoding.Default);
                 String line;
-                /*while ((line = sr.ReadLine()) != null)       //按行读取 line为每行的数据
-                {
-                    listBoxAssemInst.Items.Add(line.ToUpper());
-                }*/
                 while ((line = sr.ReadLine()) != null)
                 {
                     // 检查指令有效性
@@ -256,18 +235,14 @@ namespace CPU_Emulator
                 for (int i = 0; i < listBoxAssemInst.Items.Count; i++)
                 {
                     string temp = listBoxAssemInst.Items[i].ToString();
-
                     string machineCode = AssemToMachineCode(temp);
-
-
                     listBoxMachineInst.Items.Add(machineCode);
-                    // 替换原来的textBox_InstAddr和textBox_InstValue的添加代码
                     string instAddr = string.Format("{0:X4}", (2 * i + 32));
                     string instValue = machineCode.Replace(" ", "");
                     listBoxInstMemory.Items.Add(instAddr + ":" + instValue);
                 }
             }
-            // 在文件导入成功后启用按钮
+            // 文件导入成功后启用按钮
             if (listBoxAssemInst.Items.Count > 0)
             {
                 btnAutoStart.Enabled = true;
@@ -283,10 +258,9 @@ namespace CPU_Emulator
         {
             if (string.IsNullOrWhiteSpace(textBoxManualExe.Text))
             {
-                MessageBox.Show("输入指令！");
+                MessageBox.Show("指令为空，请输入有效指令");
                 return;
             }
-
             string assemblyInstruction = textBoxManualExe.Text;
 
             // 检查指令有效性
@@ -296,35 +270,22 @@ namespace CPU_Emulator
                 textBoxManualExe.Clear();
                 return;
             }
-            // MessageBox.Show(textBox_ShouDong.Text);
-            if (textBoxManualExe.Text == "")
-            {
-                MessageBox.Show("输入指令！");
-            }
             else
             {
-                FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+                FileStream fs2 = new FileStream("测试分析.txt", FileMode.Append, FileAccess.Write);
                 StreamWriter sw1 = new StreamWriter(fs2);
                 sw1.WriteLine("手动输入汇编指令");
                 sw1.Close();
                 fs2.Close();
-
-                //string assemblyInstruction = textBoxManualExe.Text;
                 listBoxAssemInst.Items.Add(assemblyInstruction);
-
                 string machineCode = AssemToMachineCode(assemblyInstruction);
-
                 listBoxMachineInst.Items.Add(machineCode);
-
-                // 替换原来的textBox_InstAddr和textBox_InstValue的添加代码
                 string instAddr = string.Format("{0:X4}", (2 * listBoxAssemInst.Items.Count + 32));
                 string instValue = machineCode.Replace(" ", "");
                 listBoxInstMemory.Items.Add(instAddr + ":" + instValue);
-
                 textBoxManualExe.Clear();
-
             }
-            // 在手动输入成功后启用按钮
+            // 手动输入成功后启用按钮
             if (listBoxAssemInst.Items.Count > 0)
             {
                 btnAutoStart.Enabled = true;
@@ -335,12 +296,10 @@ namespace CPU_Emulator
             }
         }
 
-        /*************单步执行汇编代码****************/
-        //单步执行按钮
+        //单步执行汇编代码
         int timeso = 0;
         int times = 0;
         int circle = 0;
-        public float lz = 0;
         private void btnOneStep_Click(object sender, EventArgs e)
         {
             if (times <= listBoxAssemInst.Items.Count - 1)
@@ -375,16 +334,6 @@ namespace CPU_Emulator
             }
             if (listBoxInstCycle.SelectedIndex == 0)
             {
-                /*
-                PC += 2;        //FT周期 PC自加
-                textBox_PC.Text = string.Format("{0:X4}", PC);
-                textBox_BUS.Text = string.Format("{0:X4}", PC);
-                textBox_LT.Text = string.Format("{0:X4}", PC); // 新增：更新LT寄存器
-                textBox_MDR.Text = "0000";
-                textBox_MAR.Text = "0000";
-                */
-
-                // 修改后:
                 int oldPC = PC; // 保存当前PC
                 PC += 2;        // PC自增
                 textBoxPC.Text = string.Format("{0:X4}", PC);
@@ -393,8 +342,8 @@ namespace CPU_Emulator
                 HighlightControl(textBoxMAR);
                 textBoxBUS.Text = string.Format("{0:X4}", oldPC); // BUS=旧PC
                 HighlightControl(textBoxBUS);
-                string highByte = MM[oldPC];
-                string lowByte = MM[oldPC + 1];
+                string highByte = DataMem[oldPC];
+                string lowByte = DataMem[oldPC + 1];
                 string instruction = highByte + lowByte;
                 textBoxMDR.Text = Convert.ToInt32(instruction, 2).ToString("X4");
                 HighlightControl(textBoxMDR);
@@ -402,64 +351,50 @@ namespace CPU_Emulator
                 
                 textBoxLT.Text = string.Format("{0:X4}", PC); // LT=新PC
                 HighlightControl(textBoxLT);
-                //
 
                 string temp = listBoxMachineInst.Items[times].ToString();
                 textBoxIR.Text = temp.Replace(" ", "");
                 HighlightControl(textBoxIR);
-                //新增输出修改
-                // 添加地址前缀的指令输出
-                FileStream fs = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
-                StreamWriter sw = new StreamWriter(fs);
-                sw.WriteLine((PC - 2).ToString("X4") + " " + listBoxAssemInst.Items[times].ToString());
-                sw.Close();
-                fs.Close();
-                SaveData(0);  // 注意：实际不会输出内容（只处理a=3）
-                // 更新LA寄存器 (CLEAR LA)
                 textBoxLA.Text = "0000";
-               // HighlightControl(textBox_LA);
             }
+            //FT
             if (listBoxInstCycle.SelectedIndex == 0)
             {
                 string temp = listBoxMachineInst.Items[times].ToString();
-                // 修改：使用文本框替换列表框
                 textBoxMicroInst.AppendText(FT_MicroInst(temp.Substring(0, 4)) + Environment.NewLine);
-                FileStream fs = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+                FileStream fs = new FileStream("测试分析.txt", FileMode.Append, FileAccess.Write);
                 StreamWriter sw = new StreamWriter(fs);
-                sw.WriteLine(listBoxAssemInst.Items[times].ToString());
-                sw.WriteLine(listBoxMachineInst.Items[times].ToString());
+                sw.WriteLine((PC - 2).ToString("X4") + " " + listBoxAssemInst.Items[times].ToString());
+               // sw.WriteLine(listBoxAssemInst.Items[times].ToString());
+                sw.WriteLine("//机器码:"+listBoxMachineInst.Items[times].ToString());
                 sw.Close();
                 fs.Close();
                 SaveData(0);
             }
+            //ST
             if (listBoxInstCycle.SelectedIndex == 1)
             {
                 TextBox[] textBoxes = new TextBox[] { textBoxR0, textBoxR1, textBoxR2, textBoxR3, textBoxR4, textBoxR5, textBoxR6, textBoxR7 };
-                string temp = listBoxMachineInst.Items[times].ToString();
-                /*string temp1 = temp.Substring(0, 4);
-                string temp2 = temp.Substring(5, 3);
-                string temp3 = temp.Substring(8, 3);
-                string temp4 = temp.Substring(12, 3);
-                string temp5 = temp.Substring(15, 3);*/
+                string cdoe_str_temp = listBoxMachineInst.Items[times].ToString();
+                string substr1 = cdoe_str_temp.Substring(0, 4);
+                string substr2 = cdoe_str_temp.Substring(5, 3);
+                string substr3 = cdoe_str_temp.Substring(8, 3);
+                string substr4 = cdoe_str_temp.Substring(12, 3);
+                string substr5 = cdoe_str_temp.Substring(15, 3);
 
-                string temp1 = temp.Substring(0, 4);
-                string temp2 = temp.Substring(12, 3);
-                string temp3 = temp.Substring(15, 3);
-                string temp4 = temp.Substring(5, 3);
-                string temp5 = temp.Substring(8, 3);
 
-                int num1 = 0;               //源操作数寄存器 索引值，方便操作数组
-                int num1_num = 0; //源寄存器显示框 16进制数值的 10进制表示
-                int num2 = 0;               //目的操作数寄存器 索引值，方便操作数组
-                int num2_num = 0; //目的寄存器显示框 16进制数值的 10进制表示
-                if (temp1 != "1110" && temp1 != "0000")
+                int s_index = 0;               //源操作数寄存器 索引值，方便操作数组
+                int s_num = 0;                 //源寄存器显示框 16进制数值的 10进制表示
+                int d_index = 0;               //目的操作数寄存器 索引值，方便操作数组
+                int d_num = 0;                 //目的寄存器显示框 16进制数值的 10进制表示
+                if (substr1 != "1110" && substr1 != "0000")
                 {
-                    num1 = Convert.ToInt32(temp3, 2);               //源操作数寄存器 索引值，方便操作数组
-                    num1_num = Convert.ToInt32(textBoxes[num1].Text, 16); //源寄存器显示框 16进制数值的 10进制表示
-                    num2 = Convert.ToInt32(temp5, 2);               //目的操作数寄存器 索引值，方便操作数组
-                    num2_num = Convert.ToInt32(textBoxes[num2].Text, 16); //目的寄存器显示框 16进制数值的 10进制表示
+                    s_index = Convert.ToInt32(substr5, 2);               
+                    s_num = Convert.ToInt32(textBoxes[s_index].Text, 16); 
+                    d_index = Convert.ToInt32(substr3, 2);               
+                    d_num = Convert.ToInt32(textBoxes[d_index].Text, 16); 
                 }
-                if (temp1 == "0000")//nop
+                if (substr1 == "0000")//nop
                 {
                     textBoxSR.Text = "0000";
                     textBoxBUS.Text = "0000";
@@ -467,191 +402,186 @@ namespace CPU_Emulator
                     textBoxMAR.Text = "0000";
 
                 }
-                else if (temp1 == "0001" || temp1 == "0010" || temp1 == "0011" || temp1 == "1010" || temp1 == "1111")//add\sub\mul\mov\st\
+                else if (substr1 == "0001" || substr1 == "0010" || substr1 == "0011" || substr1 == "1010" || substr1 == "1111")//add\sub\mul\mov\st\
                 {
-                    if (temp2 == "000")
+                    if (substr2 == "000")
                     {
-                        textBoxSR.Text = String.Format("{0:X4}", num1_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num1_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num1_num);
-                        textBoxMAR.Text = String.Format("{0:X4}", num1);
-                        UpdateLATemp(temp2);  // 新增
+                        textBoxSR.Text = String.Format("{0:X4}", s_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", s_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", s_num);
+                        textBoxMAR.Text = String.Format("{0:X4}", s_index);
+                        UpdateLATemp(substr2);  
                         HighlightControl(textBoxSR);
                         HighlightControl(textBoxBUS);
                         HighlightControl(textBoxMDR);
                         HighlightControl(textBoxMAR);
 
                     }
-                    else if (temp2 == "001" || temp2 == "010")  //ST (R)//ST (R)+
+                    else if (substr2 == "001" || substr2 == "010")  //ST (R)//ST (R)+
                     {
                         string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);
-                        textBoxSR.Text = String.Format("{0:X4}", num1_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num1_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num1_num);
+                        int adr_dec = Convert.ToInt32(DataMem[s_index], 2);
+                        num1_in_MM = DataMem[adr_dec];
+                        s_num = Convert.ToInt32(num1_in_MM, 2);
+                        textBoxSR.Text = String.Format("{0:X4}", s_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", s_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", s_num);
                         textBoxMAR.Text = String.Format("{0:X4}", adr_dec);
-                        UpdateLATemp(temp2);  // 新增
+                        UpdateLATemp(substr2); 
                         HighlightControl(textBoxSR);
                         HighlightControl(textBoxBUS);
                         HighlightControl(textBoxMDR);
                         HighlightControl(textBoxMAR);
                     }
-                    else if (temp2 == "011")   //ST @(R)+
+                    else if (substr2 == "011")   //ST @(R)+
                     {
                         string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        adr_dec = Convert.ToInt32(MM[adr_dec], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);
-                        textBoxSR.Text = String.Format("{0:X4}", num1_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num1_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num1_num);
+                        int adr_dec = Convert.ToInt32(DataMem[s_index], 2);
+                        adr_dec = Convert.ToInt32(DataMem[adr_dec], 2);
+                        num1_in_MM = DataMem[adr_dec];
+                        s_num = Convert.ToInt32(num1_in_MM, 2);
+                        textBoxSR.Text = String.Format("{0:X4}", s_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", s_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", s_num);
                         textBoxMAR.Text = String.Format("{0:X4}", adr_dec);
                         HighlightControl(textBoxSR);
                         HighlightControl(textBoxBUS);
                         HighlightControl(textBoxMDR);
                         HighlightControl(textBoxMAR);
-                        UpdateLATemp(temp2);  // 新增
+                        UpdateLATemp(substr2);  
 
                     }
-                    // 在每种寻址方式设置BUS后添加：
-                    if (temp2 == "001" || temp2 == "100")
+                    if (substr2 == "001" || substr2 == "100")
                     {
                         textBoxLA.Text = textBoxBUS.Text; // 更新LA
                         HighlightControl(textBoxLA);
 
                     }
-                    if (temp2 == "011")
+                    if (substr2 == "011")
                     {
                         textBoxTEMP.Text = textBoxBUS.Text; // 更新TEMP
                         HighlightControl(textBoxTEMP);
 
                     }
-                    // 修改：使用文本框替换列表框
-                    textBoxMicroInst.AppendText(ST_MicroInst(temp2, temp3) + Environment.NewLine);
+                    textBoxMicroInst.AppendText(ST_MicroInst(substr2, substr5) + Environment.NewLine);
                 }
-                else if (temp1 == "1000")//jc
+                else if (substr1 == "1000")//jc
                 {
-                    if (temp4 == "000")
+                    if (substr2 == "000")
                     {
-                        textBoxSR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMAR.Text = String.Format("{0:X4}", num2);
+                        textBoxSR.Text = String.Format("{0:X4}", d_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", d_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", d_num);
+                        textBoxMAR.Text = String.Format("{0:X4}", d_index);
                         HighlightControl(textBoxSR);
                         HighlightControl(textBoxBUS);
                         HighlightControl(textBoxMDR);
                         HighlightControl(textBoxMAR);
-                        UpdateLATemp(temp4);  // 新增
+                        UpdateLATemp(substr2); 
                     }
-                    else if (temp4 == "001" || temp4 == "010")  //ST (R)//ST (R)+
+                    else if (substr2 == "001" || substr2 == "010")  //ST (R)//ST (R)+
                     {
                         string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        textBoxSR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num2_num);
+                        int adr_dec = Convert.ToInt32(DataMem[d_index], 2);
+                        num2_in_MM = DataMem[adr_dec];
+                        d_num = Convert.ToInt32(num2_in_MM, 2);
+                        textBoxSR.Text = String.Format("{0:X4}", d_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", d_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", d_num);
                         textBoxMAR.Text = String.Format("{0:X4}", adr_dec);
                         HighlightControl(textBoxSR);
                         HighlightControl(textBoxBUS);
                         HighlightControl(textBoxMDR);
                         HighlightControl(textBoxMAR);
-                        UpdateLATemp(temp4);  // 新增
+                        UpdateLATemp(substr2);  
                     }
-                    else if (temp4 == "011")   //ST @(R)+
+                    else if (substr2 == "011")   //ST @(R)+
                     {
                         string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        adr_dec = Convert.ToInt32(MM[adr_dec], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        textBoxSR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num2_num);
+                        int adr_dec = Convert.ToInt32(DataMem[d_index], 2);
+                        adr_dec = Convert.ToInt32(DataMem[adr_dec], 2);
+                        num2_in_MM = DataMem[adr_dec];
+                        d_num = Convert.ToInt32(num2_in_MM, 2);
+                        textBoxSR.Text = String.Format("{0:X4}", d_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", d_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", d_num);
                         textBoxMAR.Text = String.Format("{0:X4}", adr_dec);
                         HighlightControl(textBoxSR);
                         HighlightControl(textBoxBUS);
                         HighlightControl(textBoxMDR);
                         HighlightControl(textBoxMAR);
-                        UpdateLATemp(temp4);  // 新增
+                        UpdateLATemp(substr2);  
                     }
-                    // 修改：使用文本框替换列表框
-                    textBoxMicroInst.AppendText(ST_MicroInst(temp4, temp5) + Environment.NewLine);
+                    textBoxMicroInst.AppendText(ST_MicroInst(substr2, substr3) + Environment.NewLine);
                 }
-                else if (temp1 == "0100" || temp1 == "0101" || temp1 == "0110" )//inc\dec\neg\
+                else if (substr1 == "0100" || substr1 == "0101" || substr1 == "0110" )//inc\dec\neg\
                 {
-                    if (temp4 == "000")
+                    if (substr2 == "000")
                     {
-                        textBoxSR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMAR.Text = String.Format("{0:X4}", num2);
+                        textBoxSR.Text = String.Format("{0:X4}", d_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", d_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", d_num);
+                        textBoxMAR.Text = String.Format("{0:X4}", d_index);
                         HighlightControl(textBoxSR);
                         HighlightControl(textBoxBUS);
                         HighlightControl(textBoxMDR);
                         HighlightControl(textBoxMAR);
-                        UpdateLATemp(temp2);  // 新增
+                        UpdateLATemp(substr2);  
                     }
-                    else if (temp4 == "001" || temp4 == "010")  //ST (R)//ST (R)+
+                    else if (substr2 == "001" || substr2 == "010")  //ST (R)//ST (R)+
                     {
                         string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        textBoxSR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num2_num);
+                        int adr_dec = Convert.ToInt32(DataMem[d_index], 2);
+                        num2_in_MM = DataMem[adr_dec];
+                        d_num = Convert.ToInt32(num2_in_MM, 2);
+                        textBoxSR.Text = String.Format("{0:X4}", d_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", d_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", d_num);
                         textBoxMAR.Text = String.Format("{0:X4}", adr_dec);
                         HighlightControl(textBoxSR);
                         HighlightControl(textBoxBUS);
                         HighlightControl(textBoxMDR);
                         HighlightControl(textBoxMAR);
-                        UpdateLATemp(temp2);  // 新增
+                        UpdateLATemp(substr2); 
                     }
-                    else if (temp4 == "011")   //ST @(R)+
+                    else if (substr2 == "011")   //ST @(R)+
                     {
                         string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        adr_dec = Convert.ToInt32(MM[adr_dec], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        textBoxSR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num2_num);
+                        int adr_dec = Convert.ToInt32(DataMem[d_index], 2);
+                        adr_dec = Convert.ToInt32(DataMem[adr_dec], 2);
+                        num2_in_MM = DataMem[adr_dec];
+                        d_num = Convert.ToInt32(num2_in_MM, 2);
+                        textBoxSR.Text = String.Format("{0:X4}", d_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", d_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", d_num);
                         textBoxMAR.Text = String.Format("{0:X4}", adr_dec);
                         HighlightControl(textBoxSR);
                         HighlightControl(textBoxBUS);
                         HighlightControl(textBoxMDR);
                         HighlightControl(textBoxMAR);
-                        UpdateLATemp(temp2);  // 新增
+                        UpdateLATemp(substr2);  
                     }
-                    // 修改：使用文本框替换列表框
-                    textBoxMicroInst.AppendText(ST_MicroInst(temp4, temp5) + Environment.NewLine);
+                    textBoxMicroInst.AppendText(ST_MicroInst(substr2, substr3) + Environment.NewLine);
                 }
-                else if (temp1 == "0111")//JMP
+                else if (substr1 == "0111")//JMP
                 {
-                    if (temp2 == "000")
+                    if (substr2 == "000")
                     {
-                        textBoxSR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMAR.Text = String.Format("{0:X4}", num2);
+                        textBoxSR.Text = String.Format("{0:X4}", d_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", d_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", d_num);
+                        textBoxMAR.Text = String.Format("{0:X4}", d_index);
                         HighlightControl(textBoxSR);
                         HighlightControl(textBoxBUS);
                         HighlightControl(textBoxMDR);
                         HighlightControl(textBoxMAR);
-                        UpdateLATemp(temp2);  // 新增
+                        UpdateLATemp(substr2);  
                     }
-                    // 修改：使用文本框替换列表框
-                    textBoxMicroInst.AppendText(ST_MicroInst(temp2, temp3) + Environment.NewLine);
+                    textBoxMicroInst.AppendText(ST_MicroInst(substr2, substr5) + Environment.NewLine);
                 }
-                else if (temp1 == "1110")//ldi
+                else if (substr1 == "1110")//ldi
                 {
-                    string a = temp.Substring(5, 8);
+                    string a = cdoe_str_temp.Substring(5, 8);
                     textBoxSR.Text = string.Format("{0:X4}", Convert.ToInt32(a, 2));
                     textBoxBUS.Text = string.Format("{0:X4}", Convert.ToInt32(a, 2));
                     textBoxMDR.Text = string.Format("{0:X4}", Convert.ToInt32(a, 2));
@@ -659,240 +589,225 @@ namespace CPU_Emulator
                     HighlightControl(textBoxSR);
                     HighlightControl(textBoxBUS);
                     HighlightControl(textBoxMDR);
-                   // HighlightControl(textBox_MAR);
-                    // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText("ST:\r\nRs->BUS,BUS->SR\r\n" + Environment.NewLine);
-                    textBoxLA.Text = textBoxBUS.Text;  // 新增
-                    UpdateLATemp(temp2);  // 新增
+                    textBoxLA.Text = textBoxBUS.Text; 
+                    UpdateLATemp(substr2); 
                 }
-                else if (temp1 == "1001")//ld
+                else if (substr1 == "1001")//ld
                 {
-                    int adr = Convert.ToInt32(MM[7], 2);   //把KKKKKKKK转成10进制→adr
-                    textBoxSR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
-                    textBoxBUS.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
-                    textBoxMDR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
+                    int adr = Convert.ToInt32(DataMem[7], 2);   //把KKKKKKKK转成10进制→adr
+                    textBoxSR.Text = string.Format("{0:X4}", Convert.ToInt32(DataMem[adr], 2));
+                    textBoxBUS.Text = string.Format("{0:X4}", Convert.ToInt32(DataMem[adr], 2));
+                    textBoxMDR.Text = string.Format("{0:X4}", Convert.ToInt32(DataMem[adr], 2));
                     textBoxMAR.Text = String.Format("{0:X4}", adr);
                     HighlightControl(textBoxSR);
                     HighlightControl(textBoxBUS);
                     HighlightControl(textBoxMDR);
                     HighlightControl(textBoxMAR);
-                    // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(ST_MicroInst("000", "111") + Environment.NewLine);
-                    UpdateLATemp(temp2);  // 新增
+                    UpdateLATemp(substr2); 
                 }
                 SaveData(1);
                 // 更新TEMP寄存器（如果有BUS->TEMP操作）
-                if (temp1 == "0111" || temp1 == "1000") // JMP或JC指令
+                if (substr1 == "0111" || substr1 == "1000") // JMP或JC指令
                 {
                     textBoxTEMP.Text = textBoxBUS.Text;
                     HighlightControl(textBoxTEMP);
 
                 }
-                if (temp2 == "001" || temp2 == "010" || temp2 == "100")
+                if (substr2 == "001" || substr2 == "010" || substr2 == "100")
                 {
                     textBoxLA.Text = textBoxBUS.Text; // 更新LA
                     HighlightControl(textBoxLA);
 
                 }
-                if (temp2 == "011")
+                if (substr2 == "011")
                 {
                     textBoxTEMP.Text = textBoxBUS.Text; // 更新TEMP
                     HighlightControl(textBoxTEMP);
 
                 }
                 // 在自增操作后添加LT更新
-                if (temp2 == "010" || temp2 == "011")
+                if (substr2 == "010" || substr2 == "011")
                 {
-                    textBoxLT.Text = textBoxes[num1].Text; // 自增后的值->LT
+                    textBoxLT.Text = textBoxes[s_index].Text; // 自增后的值->LT
                     HighlightControl(textBoxLT);
 
                 }
             }
+            //DT
             if (listBoxInstCycle.SelectedIndex == 2)
             {
                 TextBox[] textBoxes = new TextBox[] { textBoxR0, textBoxR1, textBoxR2, textBoxR3, textBoxR4, textBoxR5, textBoxR6, textBoxR7 };
-                string temp = listBoxMachineInst.Items[times].ToString();
+                string code_str_temp = listBoxMachineInst.Items[times].ToString();
+                string substr1 = code_str_temp.Substring(0, 4);
+                string substr2 = code_str_temp.Substring(5, 3);
+                string substr3 = code_str_temp.Substring(8, 3);
+                string substr4 = code_str_temp.Substring(12, 3);
+                string substr5 = code_str_temp.Substring(15, 3);
 
-                /*string temp1 = temp.Substring(0, 4);
-                string temp2 = temp.Substring(5, 3);
-                string temp3 = temp.Substring(8, 3);
-                string temp4 = temp.Substring(12, 3);
-                string temp5 = temp.Substring(15, 3);*/
 
-                string temp1 = temp.Substring(0, 4);
-                string temp2 = temp.Substring(12, 3);
-                string temp3 = temp.Substring(15, 3);
-                string temp4 = temp.Substring(5, 3);
-                string temp5 = temp.Substring(8, 3);
-
-                int num1 = 0;               //源操作数寄存器 索引值，方便操作数组
-                int num1_num = 0; //源寄存器显示框 16进制数值的 10进制表示
-                int num2 = 0;               //目的操作数寄存器 索引值，方便操作数组
-                int num2_num = 0; //目的寄存器显示框 16进制数值的 10进制表示
-                if (temp1 != "1110" && temp1 != "0000")
+                int s_index = 0;               //源操作数寄存器 索引值，方便操作数组
+                int s_num = 0; //源寄存器显示框 16进制数值的 10进制表示
+                int d_index = 0;               //目的操作数寄存器 索引值，方便操作数组
+                int d_num = 0; //目的寄存器显示框 16进制数值的 10进制表示
+                if (substr1 != "1110" && substr1 != "0000")
                 {
-                    num1 = Convert.ToInt32(temp3, 2);               //源操作数寄存器 索引值，方便操作数组
-                    num1_num = Convert.ToInt32(textBoxes[num1].Text, 16); //源寄存器显示框 16进制数值的 10进制表示
-                    num2 = Convert.ToInt32(temp5, 2);               //目的操作数寄存器 索引值，方便操作数组
-                    num2_num = Convert.ToInt32(textBoxes[num2].Text, 16); //目的寄存器显示框 16进制数值的 10进制表示
+                    s_index = Convert.ToInt32(substr5, 2);               
+                    s_num = Convert.ToInt32(textBoxes[s_index].Text, 16); 
+                    d_index = Convert.ToInt32(substr3, 2);              
+                    d_num = Convert.ToInt32(textBoxes[d_index].Text, 16); 
                 }
-                if (temp1 == "0000" || temp1 == "1000" || temp1 == "0100" || temp1 == "0101" || temp1 == "0110" || temp1 == "0111")//nop\jc\inc\dec\neg\jmp
+                if (substr1 == "0000" || substr1 == "1000" || substr1 == "0100" || substr1 == "0101" || substr1 == "0110" || substr1 == "0111")//nop\jc\inc\dec\neg\jmp
                 {
                     textBoxDR.Text = "0000";
                     textBoxBUS.Text = "0000";
                     textBoxMDR.Text = "0000";
                     textBoxMAR.Text = "0000";
-                    UpdateLATemp(temp2);  // 新增
+                    UpdateLATemp(substr4);  
                 }
-                else if (temp1 == "0001" || temp1 == "0010" || temp1 == "0011" || temp1 == "1010" || temp1 == "1001")//add\sub\mul\mov\ld
+                else if (substr1 == "0001" || substr1 == "0010" || substr1 == "0011" || substr1 == "1010" || substr1 == "1001")//add\sub\mul\mov\ld
                 {
-                    if (temp4 == "000")
+                    if (substr2 == "000")
                     {
-                        textBoxDR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMAR.Text = String.Format("{0:X4}", num2);
+                        textBoxDR.Text = String.Format("{0:X4}", d_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", d_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", d_num);
+                        textBoxMAR.Text = String.Format("{0:X4}", d_index);
                         HighlightControl(textBoxDR);
                         HighlightControl(textBoxBUS);
                         HighlightControl(textBoxMDR);
                         HighlightControl(textBoxMAR);
 
-                        UpdateLATemp(temp2);  // 新增
+                        UpdateLATemp(substr4);  
                     }
-                    else if (temp4 == "001" || temp4 == "010")  //ST (R)//ST (R)+
+                    else if (substr2 == "001" || substr2 == "010")  //ST (R)//ST (R)+
                     {
                         string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        textBoxDR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num2_num);
+                        int adr_dec = Convert.ToInt32(DataMem[d_index], 2);
+                        num2_in_MM = DataMem[adr_dec];
+                        d_num = Convert.ToInt32(num2_in_MM, 2);
+                        textBoxDR.Text = String.Format("{0:X4}", d_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", d_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", d_num);
                         textBoxMAR.Text = String.Format("{0:X4}", adr_dec);
                         HighlightControl(textBoxDR);
                         HighlightControl(textBoxBUS);
                         HighlightControl(textBoxMDR);
                         HighlightControl(textBoxMAR);
-                        UpdateLATemp(temp2);  // 新增
+                        UpdateLATemp(substr4);  
                     }
-                    else if (temp4 == "011")   //ST @(R)+
+                    else if (substr2 == "011")   //ST @(R)+
                     {
                         string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        adr_dec = Convert.ToInt32(MM[adr_dec], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        textBoxDR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num2_num);
+                        int adr_dec = Convert.ToInt32(DataMem[d_index], 2);
+                        adr_dec = Convert.ToInt32(DataMem[adr_dec], 2);
+                        num2_in_MM = DataMem[adr_dec];
+                        d_num = Convert.ToInt32(num2_in_MM, 2);
+                        textBoxDR.Text = String.Format("{0:X4}", d_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", d_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", d_num);
                         textBoxMAR.Text = String.Format("{0:X4}", adr_dec);
                         HighlightControl(textBoxDR);
                         HighlightControl(textBoxBUS);
                         HighlightControl(textBoxMDR);
                         HighlightControl(textBoxMAR);
-                        UpdateLATemp(temp2);  // 新增
+                        UpdateLATemp(substr4); 
                     }
-                    // 修改：使用文本框替换列表框
-                    textBoxMicroInst.AppendText(DT_MicroInst(temp4, temp5) + Environment.NewLine);
+                    textBoxMicroInst.AppendText(DT_MicroInst(substr2, substr3) + Environment.NewLine);
                 }
-                else if (temp1 == "1001")//ld
+                else if (substr1 == "1001")//ld
                 {
-                   // if (temp2 == "000")
-                    //{
-                        textBoxDR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxBUS.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMDR.Text = String.Format("{0:X4}", num2_num);
-                        textBoxMAR.Text = String.Format("{0:X4}", num2);
+
+                        textBoxDR.Text = String.Format("{0:X4}", d_num);
+                        textBoxBUS.Text = String.Format("{0:X4}", d_num);
+                        textBoxMDR.Text = String.Format("{0:X4}", d_num);
+                        textBoxMAR.Text = String.Format("{0:X4}", d_index);
                     HighlightControl(textBoxDR);
                     HighlightControl(textBoxBUS);
                     HighlightControl(textBoxMDR);
                     HighlightControl(textBoxMAR);
-                    // }
-                    // 修改：使用文本框替换列表框
-                    textBoxMicroInst.AppendText(DT_MicroInst(temp4, temp3) + Environment.NewLine);
-                    UpdateLATemp(temp2);  // 新增
+
+                    textBoxMicroInst.AppendText(DT_MicroInst(substr2, substr5) + Environment.NewLine);
+                    UpdateLATemp(substr4);  
                 }
-                else if (temp1 == "1110")//ldi
+                else if (substr1 == "1110")//ldi
                 {
-                    string a = temp.Substring(6, 3);
-                    num2 = Convert.ToInt32(a, 2);
-                    num2_num = Convert.ToInt32(textBoxes[num2].Text, 16);
-                    textBoxDR.Text = string.Format("{0:X4}", num2_num);
-                    textBoxBUS.Text = string.Format("{0:X4}", num2_num);
-                    textBoxMDR.Text = string.Format("{0:X4}", num2_num);
-                    textBoxMAR.Text = String.Format("{0:X4}", num2);
+                    string a = code_str_temp.Substring(6, 3);
+                    d_index = Convert.ToInt32(a, 2);
+                    d_num = Convert.ToInt32(textBoxes[d_index].Text, 16);
+                    textBoxDR.Text = string.Format("{0:X4}", d_num);
+                    textBoxBUS.Text = string.Format("{0:X4}", d_num);
+                    textBoxMDR.Text = string.Format("{0:X4}", d_num);
+                    textBoxMAR.Text = String.Format("{0:X4}", d_index);
                     HighlightControl(textBoxDR);
                     HighlightControl(textBoxBUS);
                     HighlightControl(textBoxMDR);
                     HighlightControl(textBoxMAR);
-                    // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText("DT:\r\nRd->BUS,BUS->LA\r\n" + Environment.NewLine);
-                    UpdateLATemp(temp2);  // 新增
+                    UpdateLATemp(substr4); 
                 }
-                else if (temp1 == "1111")//st
+                else if (substr1 == "1111")//st
                 {
-                    int adr = Convert.ToInt32(MM[7], 2);   //把KKKKKKKK转成10进制→adr
-                    textBoxDR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
-                    textBoxBUS.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
-                    textBoxMDR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
+                    int adr = Convert.ToInt32(DataMem[7], 2);   //把KKKKKKKK转成10进制→adr
+                    textBoxDR.Text = string.Format("{0:X4}", Convert.ToInt32(DataMem[adr], 2));
+                    textBoxBUS.Text = string.Format("{0:X4}", Convert.ToInt32(DataMem[adr], 2));
+                    textBoxMDR.Text = string.Format("{0:X4}", Convert.ToInt32(DataMem[adr], 2));
                     textBoxMAR.Text = String.Format("{0:X4}", adr);
                     HighlightControl(textBoxDR);
                     HighlightControl(textBoxBUS);
                     HighlightControl(textBoxMDR);
                     HighlightControl(textBoxMAR);
-                    // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(DT_MicroInst("000", "111") + Environment.NewLine);
-                    UpdateLATemp(temp2);  // 新增
+                    UpdateLATemp(substr4);  
                 }
                 SaveData(2);
-                // 在DT周期（SelectedIndex == 2）中添加：
-                if (temp4 == "001" || temp4 == "010" || temp4 == "100")
+                if (substr2 == "001" || substr2 == "010" || substr2 == "100")
                 {
                     textBoxLA.Text = textBoxBUS.Text; // 更新LA
                     HighlightControl(textBoxLA);
 
                 }
-                if (temp4 == "011")
+                if (substr2 == "011")
                 {
                     textBoxTEMP.Text = textBoxBUS.Text; // 更新TEMP
                     HighlightControl(textBoxTEMP);
 
                 }
                 // 在自增操作后添加LT更新
-                if (temp4 == "010" || temp4 == "011")
+                if (substr2 == "010" || substr2 == "011")
                 {
-                    textBoxLT.Text = textBoxes[num2].Text; // 自增后的值->LT
+                    textBoxLT.Text = textBoxes[d_index].Text; // 自增后的值->LT
                     HighlightControl(textBoxLT);
 
                 }
                 // 在跳转指令后添加TEMP更新
-                if (temp1 == "0111" || temp1 == "1000")
+                if (substr1 == "0111" || substr1 == "1000")
                 {
                     textBoxTEMP.Text = textBoxBUS.Text; // 目标地址->TEMP
                     HighlightControl(textBoxTEMP);
                 }
             }
+            //ET
             if (listBoxInstCycle.SelectedIndex == 3)
             {
                 textBoxMDR.Text = "0000";
                 textBoxMAR.Text = "0000";
                 if (times <= listBoxAssemInst.Items.Count - 1)
                 {
-                    string temp = listBoxMachineInst.Items[times].ToString();
-                    string temp1 = temp.Substring(0, 4);
-                    string temp2 = temp.Substring(5, 3);
-                    string temp3 = temp.Substring(8, 3);
-                    string temp4 = temp.Substring(12, 3);
-                    string temp5 = temp.Substring(15, 3);
-                    if (temp1 == "1110" || temp1 == "0111")//ldi\jmp\
+                    string code_str_temp = listBoxMachineInst.Items[times].ToString();
+                    string substr1 = code_str_temp.Substring(0, 4);
+                    string substr2 = code_str_temp.Substring(5, 3);
+                    string substr3 = code_str_temp.Substring(8, 3);
+                    string substr4 = code_str_temp.Substring(12, 3);
+                    string substr5 = code_str_temp.Substring(15, 3);
+                    if (substr1 == "1110" || substr1 == "0111")//ldi\jmp\
                     {
-                        // 修改：使用文本框替换列表框
-                        textBoxMicroInst.AppendText(ET_MicroInst(temp1, temp5) + Environment.NewLine);
+                        textBoxMicroInst.AppendText(ET_MicroInst(substr1, substr5) + Environment.NewLine);
                     }
                     else
                     {
-                        // 修改：使用文本框替换列表框
-                        textBoxMicroInst.AppendText(ET_MicroInst(temp1, temp3) + Environment.NewLine);
+                        textBoxMicroInst.AppendText(ET_MicroInst(substr1, substr3) + Environment.NewLine);
                     }
                         
                 }
@@ -901,36 +816,38 @@ namespace CPU_Emulator
             {
                 if (listBoxAssemInst.SelectedIndex <= listBoxAssemInst.Items.Count - 1)
                 {
-                    Operation(times);//运算方法
+                    //调用ALU模拟模块
+                    ALU_Emulator(times);
                     timeso = times;
                     times++;
                     SaveData(3);
                 }
                 if (listBoxAssemInst.SelectedIndex == listBoxAssemInst.Items.Count - 1)
                 {
-                    lzlabel_finish.Text = "已执行完毕！";
-                    lzlabel_finish.ForeColor = Color.Transparent;
-                    MessageBox.Show("已执行完毕！");
-                    lzlabel_finish.ForeColor = Color.Transparent;
-                    FileStream fs = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+                    label_finish.Text = "执行完毕";
+                    label_finish.ForeColor = Color.Transparent;
+                    MessageBox.Show("执行完毕");
+                    label_finish.ForeColor = Color.Transparent;
+                    FileStream fs = new FileStream("测试分析.txt", FileMode.Append, FileAccess.Write);
                     StreamWriter sw = new StreamWriter(fs);
-                    sw.WriteLine("汇编指令已执行完毕！");
+                    sw.WriteLine("汇编指令执行完毕\n");
                     sw.Close();
                     fs.Close();
                 }
                 else
                 {
-                    lzlabel_finish.Text = " ";
+                    label_finish.Text = " ";
                 }
             }
             circle += 1;
         }
-        //开始执行按钮
+
+        //自律执行按钮
         private void btnAutoStart_Click(object sender, EventArgs e)
         {
-            FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+            FileStream fs2 = new FileStream("测试分析.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
-            sw1.WriteLine("开始执行汇编指令");
+            sw1.WriteLine("指令从0020开始存储，所有存储单元初始值为00H（8位）,寄存器中都为00H（8位）\r\n存储器都按字节编址，即一个存储单元8位\n");
             sw1.Close();
             fs2.Close();
 
@@ -942,25 +859,25 @@ namespace CPU_Emulator
             }
         }
 
-        //重置
+        //重置按钮
         private void btnReset_Click(object sender, EventArgs e)
         {
             // 停止定时器
             autoTimer.Stop();
             isAutoExecuting = false;
-            FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+            FileStream fs2 = new FileStream("测试分析.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
             sw1.WriteLine("复位成功");
             sw1.Close();
             fs2.Close();
             ResetData();
-            lzlabel_finish.Text = " ";
+            label_finish.Text = " ";
         }
 
         //保存文件
         /*public void SaveData(int a)
         {
-            FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+            FileStream fs2 = new FileStream("测试分析.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
             if (a == 0)
             {
@@ -1010,41 +927,36 @@ namespace CPU_Emulator
             fs2.Close();
         }*/
 
-        private List<int> modifiedMemoryAddresses = new List<int>();
 
-        // 修改后的SaveData方法
         public void SaveData(int a)
         {
             if (a != 3) return;
 
-            using (FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write))
+            using (FileStream fs2 = new FileStream("测试分析.txt", FileMode.Append, FileAccess.Write))
             using (StreamWriter sw1 = new StreamWriter(fs2))
             {
-                sw1.Write($"R0:{textBoxR0.Text.PadLeft(4, '0')} ");
-                sw1.Write($"R1:{textBoxR1.Text.PadLeft(4, '0')} ");
-                sw1.Write($"R2:{textBoxR2.Text.PadLeft(4, '0')} ");
-                sw1.Write($"R3:{textBoxR3.Text.PadLeft(4, '0')} ");
-                sw1.Write($"R4:{textBoxR4.Text.PadLeft(4, '0')} ");
-                sw1.Write($"R5:{textBoxR5.Text.PadLeft(4, '0')} ");
-                sw1.Write($"R6:{textBoxR6.Text.PadLeft(4, '0')} ");
-                sw1.Write($"R7:{textBoxR7.Text.PadLeft(4, '0')} ");
-                sw1.Write($"PC:{textBoxPC.Text.PadLeft(4, '0')}");
-
-                // 添加内存变化信息
-                if (modifiedMemoryAddresses.Count > 0)
+                // 辅助函数：将文本框值转换为适当格式的十六进制字符串
+                string FormatRegisterValue(string textBoxValue)
                 {
-                    foreach (var address in modifiedMemoryAddresses)
-                    {
-                        sw1.Write($" 内存{address:X4}:{Convert.ToString(Convert.ToInt32(MM[address], 2), 16).PadLeft(2, '0').ToUpper()}");
-                    }
-                    modifiedMemoryAddresses.Clear();
+                    int value = Convert.ToInt32(textBoxValue, 16);
+                    return value < 256 ? value.ToString("X2") : value.ToString("X4");
                 }
 
+                sw1.Write($"//R0:{FormatRegisterValue(textBoxR0.Text)} ");
+                sw1.Write($"R1:{FormatRegisterValue(textBoxR1.Text)}  ");
+                sw1.Write($"R2:{FormatRegisterValue(textBoxR2.Text)}  ");
+                sw1.Write($"R3:{FormatRegisterValue(textBoxR3.Text)}  ");
+                sw1.Write($"R4:{FormatRegisterValue(textBoxR4.Text)}  ");
+                sw1.Write($"R5:{FormatRegisterValue(textBoxR5.Text)}  ");
+                sw1.Write($"R6:{FormatRegisterValue(textBoxR6.Text)}  ");
+                sw1.Write($"R7:{FormatRegisterValue(textBoxR7.Text)}  ");
+                sw1.Write($"PC:{textBoxPC.Text.PadLeft(4, '0')}\r\n");
                 sw1.WriteLine();
             }
         }
 
-        //FT
+
+        //FT微指令序列输出
         public String FT_MicroInst(string str1)
         {
             string FT = "FT:\r\nPC->BUS,BUS->MAR,READ\r\nCLEAR LA,1->C0,ADD,ALU->LT\r\n" + "LT->BUS,BUS->PC,WAIT\r\n" + "MDR->BUS,BUS->IR\r\n" + "n1->ST\r\n";
@@ -1054,6 +966,7 @@ namespace CPU_Emulator
                 FT = FT.Replace("1->ST", "1->DT");
             return FT;
         }
+        //ST微指令序列输出
         public String ST_MicroInst(string str2, string str3)//ST
         {
             string ST = "";
@@ -1152,6 +1065,7 @@ namespace CPU_Emulator
             return "ST:\r\n"+ST;
         }
 
+        //DT微指令序列输出
         public String DT_MicroInst(string str2, string str3)//DT
         {
             string DT = "";
@@ -1249,6 +1163,8 @@ namespace CPU_Emulator
             }
             return "DT:\r\n"+DT;
         }
+
+        //ET微指令序列输出
         public string ET_MicroInst(string str1, string str5)
         {
             string ET = "";
@@ -1325,8 +1241,7 @@ namespace CPU_Emulator
             return "ET:\r\n"+ET;
         }
 
-        
-        //通用汇编代码编译机器码函数
+        //汇编命令编译机器码函数
         private string AssemToMachineCode(string AssemInst)
         {
             string temp = AssemInst.ToUpper();
@@ -1490,7 +1405,6 @@ namespace CPU_Emulator
                     MachineCode[1] = " 000";
                     MachineCode[2] = "000";
                 }
-                //FinMacCode = MachineCode[0]/*操作码*/ + MachineCode[4]/*源操作数寻址方式*/ + MachineCode[3]/*源操作数*/ + MachineCode[1]/*目的操作数寻址方式*/ + MachineCode[2]/*目的操作数*/;
                 FinMacCode = MachineCode[0]/*操作码*/ + MachineCode[1]/*目的操作数寻址方式*/ + MachineCode[2]/*目的操作数*/ + MachineCode[4]/*源操作数寻址方式*/ + MachineCode[3]/*源操作数*/;
                 if (strArray[0].ToUpper() == "LD")
                 {
@@ -1515,8 +1429,6 @@ namespace CPU_Emulator
                             LDI_NUM = '0' + LDI_NUM;
                         }
                     }
-                    //String[] ApartOfMacCode = MachineCode[2].Split(new char[] { ' ' });
-                    //FinMacCode = MachineCode[0] + " 0" + MachineCode[2] + ' ' + LDI_NUM;
                     FinMacCode = MachineCode[0] + ' ' + LDI_NUM + " 0" + MachineCode[2];
                 }
                 if (strArray[0].ToUpper() == "JC")    //LDI和LD的机器码显示为特殊格式
@@ -1544,16 +1456,14 @@ namespace CPU_Emulator
             return FinMacCode;
         }
 
-        /*------------------------运算方法---------------------------*/
-        private void Operation(int i)
+        //ALU运算方法模拟
+        private void ALU_Emulator(int i)
         {
             if (i > listBoxAssemInst.Items.Count - 1)
             {
                 return;
             }
-
             X = PC;
-
             TextBox[] textBoxes = new TextBox[] { textBoxR0, textBoxR1, textBoxR2, textBoxR3, textBoxR4, textBoxR5, textBoxR6, textBoxR7 };
 
             listBoxAssemInst.SelectedIndex = i;
@@ -1561,7 +1471,6 @@ namespace CPU_Emulator
             listBoxInstMemory.SelectedIndex = i;
             string temp = listBoxMachineInst.Items[i].ToString();
             temp = temp.Replace(" ", "");
-            //string[] strArray = { temp.Substring(0, 4), temp.Substring(4, 3), temp.Substring(7, 3), temp.Substring(10, 3), temp.Substring(13, 3) };
             string[] strArray = { temp.Substring(0, 4), temp.Substring(10, 3), temp.Substring(13, 3), temp.Substring(4, 3), temp.Substring(7, 3) };
             int num = 0;                                                  //表示运算结果，用于显示于“内存单元”
             char[] hsvnzc = textBoxPSW.Text.ToCharArray();
@@ -1589,8 +1498,8 @@ namespace CPU_Emulator
                     }
                     else // 变址寻址
                     {
-                        var srcAddr = Convert.ToInt32(MM[num1], 2) + X;
-                        srcValue = Convert.ToInt32(MM[srcAddr], 2);
+                        var srcAddr = Convert.ToInt32(DataMem[num1], 2) + X;
+                        srcValue = Convert.ToInt32(DataMem[srcAddr], 2);
                         PC += 2;
                         textBoxPC.Text = string.Format("{0:X4}", PC);
                     }
@@ -1606,8 +1515,8 @@ namespace CPU_Emulator
                     }
                     else // 变址寻址
                     {
-                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
-                        destValue = Convert.ToInt32(MM[destAddress], 2);
+                        destAddress = Convert.ToInt32(DataMem[num2], 2) + X;
+                        destValue = Convert.ToInt32(DataMem[destAddress], 2);
                         PC += 2;
                         textBoxPC.Text = string.Format("{0:X4}", PC);
                     }
@@ -1618,7 +1527,7 @@ namespace CPU_Emulator
                     // 存储结果
                     if (strArray[3] == "000") // 寄存器直接
                     {
-                        MM[num2] = DecToBin(num);
+                        DataMem[num2] = DecToBin(num);
                         // listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         // 修改这里：十六进制 -> 二进制
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
@@ -1631,7 +1540,7 @@ namespace CPU_Emulator
                     }
                     else // 其他寻址方式
                     {
-                        MM[destAddress] = DecToBin(num);
+                        DataMem[destAddress] = DecToBin(num);
                         //listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         // 修改这里：十六进制 -> 二进制
                         listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
@@ -1663,8 +1572,8 @@ namespace CPU_Emulator
                     }
                     else
                     {
-                        var srcAddr = Convert.ToInt32(MM[num1], 2) + X;
-                        srcValue = Convert.ToInt32(MM[srcAddr], 2);
+                        var srcAddr = Convert.ToInt32(DataMem[num1], 2) + X;
+                        srcValue = Convert.ToInt32(DataMem[srcAddr], 2);
                         PC += 2;
                         textBoxPC.Text = string.Format("{0:X4}", PC);
                     }
@@ -1680,8 +1589,8 @@ namespace CPU_Emulator
                     }
                     else
                     {
-                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
-                        destValue = Convert.ToInt32(MM[destAddress], 2);
+                        destAddress = Convert.ToInt32(DataMem[num2], 2) + X;
+                        destValue = Convert.ToInt32(DataMem[destAddress], 2);
                         PC += 2;
                         textBoxPC.Text = string.Format("{0:X4}", PC);
                     }
@@ -1692,7 +1601,7 @@ namespace CPU_Emulator
                     // 存储结果
                     if (strArray[3] == "000")
                     {
-                        MM[num2] = DecToBin(num);
+                        DataMem[num2] = DecToBin(num);
                         //listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         // 修改这里：十六进制 -> 二进制
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
@@ -1705,7 +1614,7 @@ namespace CPU_Emulator
                     }
                     else
                     {
-                        MM[destAddress] = DecToBin(num);
+                        DataMem[destAddress] = DecToBin(num);
                         //listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         // 修改这里：十六进制 -> 二进制
                         listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
@@ -1737,8 +1646,8 @@ namespace CPU_Emulator
                     }
                     else
                     {
-                        var srcAddr = Convert.ToInt32(MM[num1], 2) + X;
-                        srcValue = Convert.ToInt32(MM[srcAddr], 2);
+                        var srcAddr = Convert.ToInt32(DataMem[num1], 2) + X;
+                        srcValue = Convert.ToInt32(DataMem[srcAddr], 2);
                         PC += 2;
                         textBoxPC.Text = string.Format("{0:X4}", PC);
                     }
@@ -1754,8 +1663,8 @@ namespace CPU_Emulator
                     }
                     else
                     {
-                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
-                        destValue = Convert.ToInt32(MM[destAddress], 2);
+                        destAddress = Convert.ToInt32(DataMem[num2], 2) + X;
+                        destValue = Convert.ToInt32(DataMem[destAddress], 2);
                         PC += 2;
                         textBoxPC.Text = string.Format("{0:X4}", PC);
                     }
@@ -1766,7 +1675,7 @@ namespace CPU_Emulator
                     // 存储结果
                     if (strArray[3] == "000")
                     {
-                        MM[num2] = DecToBin(num);
+                        DataMem[num2] = DecToBin(num);
                         //listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         // 修改这里：十六进制 -> 二进制
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
@@ -1779,7 +1688,7 @@ namespace CPU_Emulator
                     }
                     else
                     {
-                        MM[destAddress] = DecToBin(num);
+                        DataMem[destAddress] = DecToBin(num);
                         // listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         // 修改这里：十六进制 -> 二进制
                         listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
@@ -1808,18 +1717,18 @@ namespace CPU_Emulator
                     if (strArray[1] == "001")                    //源操作数 (R)
                     {
                         string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num1_in_MM = MM[adr_dec];
+                        int adr_dec = Convert.ToInt32(DataMem[num1], 2);
+                        num1_in_MM = DataMem[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);
                     }
                     else if (strArray[1] == "010")                    //源操作数 (R)+
                     {
                         string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num1_in_MM = MM[adr_dec];
+                        int adr_dec = Convert.ToInt32(DataMem[num1], 2);
+                        num1_in_MM = DataMem[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
+                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(DataMem[num1], 2) + 1);
+                        DataMem[num1] = DecToBin(Convert.ToInt32(DataMem[num1], 2) + 1);
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                         HighlightControl(textBoxes[num1]);
                         if (num1 < listBoxMemory.Items.Count)
@@ -1830,12 +1739,12 @@ namespace CPU_Emulator
                     else if (strArray[1] == "011")                    //源操作数 @(R)+
                     {
                         string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
-                        num1_in_MM = MM[adr_dec];
+                        int adr_dec = Convert.ToInt32(DataMem[num1], 2);
+                        adr_dec = Convert.ToInt32(DataMem[Convert.ToInt32(DataMem[num1], 2)], 2);
+                        num1_in_MM = DataMem[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
+                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(DataMem[num1], 2) + 1);
+                        DataMem[num1] = DecToBin(Convert.ToInt32(DataMem[num1], 2) + 1);
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                         HighlightControl(textBoxes[num1]);
                         if (num1 < listBoxMemory.Items.Count)
@@ -1846,8 +1755,8 @@ namespace CPU_Emulator
                     else if (strArray[1] == "100")                   //源操作数X(R)
                     {
                         string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2) + X;
-                        num1_in_MM = MM[adr_dec];
+                        int adr_dec = Convert.ToInt32(DataMem[num1], 2) + X;
+                        num1_in_MM = DataMem[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
                         PC += 2;
                         textBoxPC.Text = string.Format("{0:X4}", PC);
@@ -1855,7 +1764,7 @@ namespace CPU_Emulator
 
                     if (strArray[3] == "000")                        //目的操作数 R
                     {
-                        MM[num2] = DecToBin(num1_num);
+                        DataMem[num2] = DecToBin(num1_num);
                         //listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
                         // 修改这里：十六进制 -> 二进制
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
@@ -1870,8 +1779,8 @@ namespace CPU_Emulator
                     }
                     else if (strArray[3] == "001")                   //目的操作数(R)
                     {
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        MM[adr_dec] = Convert.ToString(num1_num, 2);
+                        int adr_dec = Convert.ToInt32(DataMem[num2], 2);
+                        DataMem[adr_dec] = Convert.ToString(num1_num, 2);
                         //listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
                         // 修改这里：十六进制 -> 二进制
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
@@ -1885,13 +1794,13 @@ namespace CPU_Emulator
                     }
                     else if (strArray[3] == "010")                  //目的操作数(R)+
                     {
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        int adr_dec = Convert.ToInt32(DataMem[num2], 2);
                         // 更新寄存器（自增）
-                        int newRegValue = Convert.ToInt32(MM[num2], 2) + 1;
-                        MM[num2] = DecToBin(newRegValue);
+                        int newRegValue = Convert.ToInt32(DataMem[num2], 2) + 1;
+                        DataMem[num2] = DecToBin(newRegValue);
                         textBoxes[num2].Text = string.Format("{0:X4}", newRegValue);
                         HighlightControl(textBoxes[num2]);
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(DataMem[num2], 2) + 1);
                         if (num2 < 256)
                         {
                             // 修复：寄存器值更新后也要显示为二进制
@@ -1920,12 +1829,12 @@ namespace CPU_Emulator
                     }
                     else if (strArray[3] == "011")                  //目的操作数@(R)+
                     {
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2);
-                        MM[adr_dec] = Convert.ToString(num1_num, 2);
+                        int adr_dec = Convert.ToInt32(DataMem[num2], 2);
+                        adr_dec = Convert.ToInt32(DataMem[Convert.ToInt32(DataMem[num2], 2)], 2);
+                        DataMem[adr_dec] = Convert.ToString(num1_num, 2);
                         num = num1_num;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(DataMem[num2], 2) + 1);
+                        DataMem[num2] = DecToBin(Convert.ToInt32(DataMem[num2], 2) + 1);
                         if (num2 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num2;
@@ -1947,8 +1856,8 @@ namespace CPU_Emulator
                     }
                     else if (strArray[3] == "100")                  //目的操作数X(R)
                     {
-                        int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
-                        MM[adr_dec] = Convert.ToString(num1_num, 2);
+                        int adr_dec = Convert.ToInt32(DataMem[num2], 2) + X;
+                        DataMem[adr_dec] = Convert.ToString(num1_num, 2);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
                         num = num1_num;
                         PC += 2;
@@ -1981,18 +1890,18 @@ namespace CPU_Emulator
                     }
                     else if (strArray[1] == "001") //(R)
                     {
-                        PC = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
+                        PC = Convert.ToInt32(DataMem[Convert.ToInt32(DataMem[num1], 2)], 2);
                         num = PC;
                         textBoxPC.Text = string.Format("{0:X4}", PC);
                         textBoxBUS.Text = String.Format("{0:X4}", PC);
                     }
                     else if (strArray[1] == "010") //(R)+
                     {
-                        PC = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
+                        PC = Convert.ToInt32(DataMem[Convert.ToInt32(DataMem[num1], 2)], 2);
                         textBoxPC.Text = string.Format("{0:X4}", PC);
                         textBoxBUS.Text = String.Format("{0:X4}", PC);
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
+                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(DataMem[num1], 2) + 1);
+                        DataMem[num1] = DecToBin(Convert.ToInt32(DataMem[num1], 2) + 1);
                         num = PC;
                         textBoxes[num1].Text = string.Format("{0:X2}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                         HighlightControl(textBoxes[num1]);
@@ -2003,11 +1912,11 @@ namespace CPU_Emulator
                     }
                     else if (strArray[1] == "011") //@(R)+
                     {
-                        PC = Convert.ToInt32(MM[Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2)], 2);
+                        PC = Convert.ToInt32(DataMem[Convert.ToInt32(DataMem[Convert.ToInt32(DataMem[num1], 2)], 2)], 2);
                         textBoxPC.Text = string.Format("{0:X4}", PC);
                         textBoxBUS.Text = String.Format("{0:X4}", PC);
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
+                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(DataMem[num1], 2) + 1);
+                        DataMem[num1] = DecToBin(Convert.ToInt32(DataMem[num1], 2) + 1);
                         num = PC;
                         textBoxes[num1].Text = string.Format("{0:X2}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                         HighlightControl(textBoxes[num1]);
@@ -2018,7 +1927,7 @@ namespace CPU_Emulator
                     }
                     else if (strArray[1] == "100") //X(R)
                     {
-                        PC = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2) + X], 2);
+                        PC = Convert.ToInt32(DataMem[Convert.ToInt32(DataMem[num1], 2) + X], 2);
                         textBoxPC.Text = string.Format("{0:X4}", PC);
                         textBoxBUS.Text = String.Format("{0:X4}", PC);
                         num = PC;
@@ -2070,8 +1979,8 @@ namespace CPU_Emulator
                     }
                     else
                     {
-                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
-                        destValue = Convert.ToInt32(MM[destAddress], 2);
+                        destAddress = Convert.ToInt32(DataMem[num2], 2) + X;
+                        destValue = Convert.ToInt32(DataMem[destAddress], 2);
                         PC += 2;
                         textBoxPC.Text = string.Format("{0:X4}", PC);
                     }
@@ -2081,7 +1990,7 @@ namespace CPU_Emulator
                     // 存储结果
                     if (strArray[3] == "000")
                     {
-                        MM[num2] = DecToBin(num);
+                        DataMem[num2] = DecToBin(num);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
                         HighlightControl(textBoxes[num2]);
@@ -2092,7 +2001,7 @@ namespace CPU_Emulator
                     }
                     else
                     {
-                        MM[destAddress] = DecToBin(num);
+                        DataMem[destAddress] = DecToBin(num);
                         listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
                         if (destAddress < 8)
                         {
@@ -2124,8 +2033,8 @@ namespace CPU_Emulator
                     }
                     else
                     {
-                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
-                        destValue = Convert.ToInt32(MM[destAddress], 2);
+                        destAddress = Convert.ToInt32(DataMem[num2], 2) + X;
+                        destValue = Convert.ToInt32(DataMem[destAddress], 2);
                         PC += 2;
                         textBoxPC.Text = string.Format("{0:X4}", PC);
                     }
@@ -2135,7 +2044,7 @@ namespace CPU_Emulator
                     // 存储结果
                     if (strArray[3] == "000")
                     {
-                        MM[num2] = DecToBin(num);
+                        DataMem[num2] = DecToBin(num);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
                         HighlightControl(textBoxes[num2]);
@@ -2146,7 +2055,7 @@ namespace CPU_Emulator
                     }
                     else
                     {
-                        MM[destAddress] = DecToBin(num);
+                        DataMem[destAddress] = DecToBin(num);
                         listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
                         if (destAddress < 8)
                         {
@@ -2170,8 +2079,8 @@ namespace CPU_Emulator
                     if (strArray[1] == "000")
                     {
                         num = num1_num;
-                        int adr_dec1 = Convert.ToInt32(MM[7], 2);
-                        MM[adr_dec1] = DecToBin(num);
+                        int adr_dec1 = Convert.ToInt32(DataMem[7], 2);
+                        DataMem[adr_dec1] = DecToBin(num);
                         listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
                         textBoxBUS.Text = String.Format("{0:X4}", num);
                         if (adr_dec1 < listBoxMemory.Items.Count)
@@ -2182,12 +2091,12 @@ namespace CPU_Emulator
                     else if (strArray[1] == "001")  //ST (R)
                     {
                         string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num2_in_MM = MM[adr_dec];
+                        int adr_dec = Convert.ToInt32(DataMem[num1], 2);
+                        num2_in_MM = DataMem[adr_dec];
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num;
-                        int adr_dec1 = Convert.ToInt32(MM[7], 2);
-                        MM[adr_dec1] = DecToBin(num);
+                        int adr_dec1 = Convert.ToInt32(DataMem[7], 2);
+                        DataMem[adr_dec1] = DecToBin(num);
                         listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
                         textBoxBUS.Text = String.Format("{0:X4}", num);
                         if (adr_dec1 < listBoxMemory.Items.Count)
@@ -2198,20 +2107,20 @@ namespace CPU_Emulator
                     else if (strArray[1] == "010")  //ST (R)+
                     {
                         string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num2_in_MM = MM[adr_dec];
+                        int adr_dec = Convert.ToInt32(DataMem[num1], 2);
+                        num2_in_MM = DataMem[adr_dec];
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(DataMem[num2], 2) + 1);
+                        DataMem[num2] = DecToBin(Convert.ToInt32(DataMem[num2], 2) + 1);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                         HighlightControl(textBoxes[num2]);
                         if (num2 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num2;
                         }
-                        int adr_dec1 = Convert.ToInt32(MM[7], 2);
-                        MM[adr_dec1] = DecToBin(num);
+                        int adr_dec1 = Convert.ToInt32(DataMem[7], 2);
+                        DataMem[adr_dec1] = DecToBin(num);
                         listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
                         textBoxBUS.Text = String.Format("{0:X4}", num);
                         if (adr_dec1 < listBoxMemory.Items.Count)
@@ -2222,21 +2131,21 @@ namespace CPU_Emulator
                     else if (strArray[1] == "011")   //ST @(R)+
                     {
                         string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        adr_dec = Convert.ToInt32(MM[adr_dec], 2);
-                        num2_in_MM = MM[adr_dec];
+                        int adr_dec = Convert.ToInt32(DataMem[num1], 2);
+                        adr_dec = Convert.ToInt32(DataMem[adr_dec], 2);
+                        num2_in_MM = DataMem[adr_dec];
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(MM[num2], 2));
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(DataMem[num2], 2) + 1);
+                        DataMem[num2] = DecToBin(Convert.ToInt32(DataMem[num2], 2) + 1);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(DataMem[num2], 2));
                         HighlightControl(textBoxes[num2]);
                         if (num2 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num2;
                         }
-                        int adr_dec1 = Convert.ToInt32(MM[7], 2);
-                        MM[adr_dec1] = DecToBin(num);
+                        int adr_dec1 = Convert.ToInt32(DataMem[7], 2);
+                        DataMem[adr_dec1] = DecToBin(num);
                         listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
                         textBoxBUS.Text = String.Format("{0:X4}", num);
                         if (adr_dec1 < listBoxMemory.Items.Count)
@@ -2256,7 +2165,7 @@ namespace CPU_Emulator
                 //新版LDI指令
                 string[] strArray1 = { temp.Substring(0, 4), temp.Substring(12, 4), temp.Substring(4, 8) };
                 int RD_index = Convert.ToInt32(strArray1[1], 2);
-                MM[RD_index] = strArray1[2];
+                DataMem[RD_index] = strArray1[2];
                 textBoxes[RD_index].Text = string.Format("{0:X4}", Convert.ToInt32(strArray1[2], 2)).ToUpper();
                 HighlightControl(textBoxes[RD_index]);
                 num = Convert.ToInt32(strArray1[2], 2);
@@ -2271,13 +2180,13 @@ namespace CPU_Emulator
             /*************** LD ****************/
             else if (strArray[0] == "1001")    //LD
             {
-                int adr = Convert.ToInt32(MM[7], 2);   //把KKKKKKKK转成10进制→adr
-                textBoxMemUnit.Text = string.Format("{0:X2}", Convert.ToInt32(MM[adr], 2));
-                textBoxes[Convert.ToInt32(strArray[2], 2)].Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
+                int adr = Convert.ToInt32(DataMem[7], 2);   //把KKKKKKKK转成10进制→adr
+                textBoxMemUnit.Text = string.Format("{0:X2}", Convert.ToInt32(DataMem[adr], 2));
+                textBoxes[Convert.ToInt32(strArray[2], 2)].Text = string.Format("{0:X4}", Convert.ToInt32(DataMem[adr], 2));
                 HighlightControl(textBoxes[Convert.ToInt32(strArray[2], 2)]);
-                textBoxBUS.Text = String.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
-                MM[Convert.ToInt32(strArray[2], 2)] = DecToBin(Convert.ToInt32(MM[adr], 2));
-                listBoxMemory.Items[Convert.ToInt32(strArray[2], 2)] = Convert.ToInt32(strArray[2], 2).ToString("X4") + ":" + Convert.ToString(Convert.ToInt32(MM[adr], 2) & 0xFF, 2).PadLeft(8, '0');
+                textBoxBUS.Text = String.Format("{0:X4}", Convert.ToInt32(DataMem[adr], 2));
+                DataMem[Convert.ToInt32(strArray[2], 2)] = DecToBin(Convert.ToInt32(DataMem[adr], 2));
+                listBoxMemory.Items[Convert.ToInt32(strArray[2], 2)] = Convert.ToInt32(strArray[2], 2).ToString("X4") + ":" + Convert.ToString(Convert.ToInt32(DataMem[adr], 2) & 0xFF, 2).PadLeft(8, '0');
                 if (Convert.ToInt32(strArray[2], 2) < listBoxMemory.Items.Count)
                 {
                     listBoxMemory.SelectedIndex = Convert.ToInt32(strArray[2], 2);
@@ -2285,11 +2194,11 @@ namespace CPU_Emulator
 
             }
             if (strArray[0] == "0001" || // ADD
-    strArray[0] == "0010" || // SUB
-    strArray[0] == "0011" || // MUL
-    strArray[0] == "0100" || // INC
-    strArray[0] == "0101" || // DEC
-    strArray[0] == "0110")   // NEG
+                strArray[0] == "0010" || // SUB
+                strArray[0] == "0011" || // MUL
+                strArray[0] == "0100" || // INC
+                strArray[0] == "0101" || // DEC
+                strArray[0] == "0110")   // NEG
             {
                 // 计算完成后更新LT寄存器
                 textBoxLT.Text = string.Format("{0:X4}", num);
@@ -2325,17 +2234,17 @@ namespace CPU_Emulator
             }
             else if (addrMode == "001") // 寄存器间接 (R)
             {
-                address = Convert.ToInt32(MM[regIndex], 2);
-                value = Convert.ToInt32(MM[address], 2);
+                address = Convert.ToInt32(DataMem[regIndex], 2);
+                value = Convert.ToInt32(DataMem[address], 2);
             }
             else if (addrMode == "010") // 寄存器间接自增 (R)+
             {
-                address = Convert.ToInt32(MM[regIndex], 2);
-                value = Convert.ToInt32(MM[address], 2);
+                address = Convert.ToInt32(DataMem[regIndex], 2);
+                value = Convert.ToInt32(DataMem[address], 2);
 
                 // 更新寄存器
-                int newRegValue = Convert.ToInt32(MM[regIndex], 2) + 1;
-                MM[regIndex] = DecToBin(newRegValue);
+                int newRegValue = Convert.ToInt32(DataMem[regIndex], 2) + 1;
+                DataMem[regIndex] = DecToBin(newRegValue);
                 regTextBoxes[regIndex].Text = string.Format("{0:X4}", newRegValue);
                 if (regIndex < 256)
                 {
@@ -2348,13 +2257,13 @@ namespace CPU_Emulator
             }
             else if (addrMode == "011") // 双重间接自增 @(R)+
             {
-                int ptrAddress = Convert.ToInt32(MM[regIndex], 2);
-                address = Convert.ToInt32(MM[ptrAddress], 2);
-                value = Convert.ToInt32(MM[address], 2);
+                int ptrAddress = Convert.ToInt32(DataMem[regIndex], 2);
+                address = Convert.ToInt32(DataMem[ptrAddress], 2);
+                value = Convert.ToInt32(DataMem[address], 2);
 
                 // 更新寄存器
-                int newRegValue = Convert.ToInt32(MM[regIndex], 2) + 1;
-                MM[regIndex] = DecToBin(newRegValue);
+                int newRegValue = Convert.ToInt32(DataMem[regIndex], 2) + 1;
+                DataMem[regIndex] = DecToBin(newRegValue);
                 regTextBoxes[regIndex].Text = string.Format("{0:X4}", newRegValue);
                 if (regIndex < 256)
                 {
@@ -2367,8 +2276,8 @@ namespace CPU_Emulator
             }
             else if (addrMode == "100") // 变址 X(R)
             {
-                address = Convert.ToInt32(MM[regIndex], 2) + X;
-                value = Convert.ToInt32(MM[address], 2);
+                address = Convert.ToInt32(DataMem[regIndex], 2) + X;
+                value = Convert.ToInt32(DataMem[address], 2);
                 PC += 2;
                 textBoxPC.Text = string.Format("{0:X4}", PC);
             }
@@ -2385,26 +2294,29 @@ namespace CPU_Emulator
             return (value, address);
         }
 
+        //十进制转二进制
         public string DecToBin(int decimalNum)
         {
             string binaryNum = Convert.ToString(decimalNum & 0xFF, 2); // 确保只取低8位
             return binaryNum.PadLeft(8, '0'); // 保证返回8位
         }
 
+        //快速计算按钮
         private void btnQuickStart_Click(object sender, EventArgs e)
         {
-            FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+            FileStream fs2 = new FileStream("测试分析.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
-            sw1.WriteLine("开始执行汇编指令");
+            sw1.WriteLine("指令从0020开始存储，所有存储单元初始值为00H（8位）,寄存器中都为00H（8位）\r\n存储器都按字节编址，即一个存储单元8位\n");
             sw1.Close();
             fs2.Close();
             btnOneStep_Click(this, e);
-            while (lzlabel_finish.Text != "已执行完毕！")
+            while (label_finish.Text != "执行完毕")
             {
                 btnOneStep_Click(this, e);
             }
         }
 
+        //清除按钮
         private void btnClear_Click(object sender, EventArgs e)
         {
             // 停止自动执行
@@ -2430,10 +2342,10 @@ namespace CPU_Emulator
             textBoxMicroInst.Clear();
 
             // 清除完成提示
-            lzlabel_finish.Text = " ";
+            label_finish.Text = " ";
 
             // 记录操作日志
-            FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+            FileStream fs2 = new FileStream("测试分析.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
             sw1.WriteLine("清空所有指令和状态");
             sw1.Close();
@@ -2445,7 +2357,7 @@ namespace CPU_Emulator
             btnClear.Enabled = false;
         }
 
-        // 在类中添加检查指令有效性的方法
+        // 指令有效性检验函数
         private bool IsInstructionValid(string instruction)
         {
             // 分割指令字符串获取操作码
@@ -2453,9 +2365,10 @@ namespace CPU_Emulator
             if (parts.Length == 0) return false;
 
             string opcode = parts[0].ToUpper();
-            return s1.Contains(opcode);
+            return op_name.Contains(opcode);
         }
 
+        //LA/TEMP状态刷新函数
         private void UpdateLATemp(string addrMode)
         {
             if (addrMode == "001" || addrMode == "100")
@@ -2475,6 +2388,7 @@ namespace CPU_Emulator
         private readonly Dictionary<Control, CancellationTokenSource> highlightTokens =
             new Dictionary<Control, CancellationTokenSource>();
 
+        //多线程高亮显示函数
         private async void HighlightControl(Control control)
         {
             if (control == null || control.IsDisposed)

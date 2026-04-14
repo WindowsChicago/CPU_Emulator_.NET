@@ -29,7 +29,7 @@
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
-            this.lzlabel_finish = new System.Windows.Forms.Label();
+            this.label_finish = new System.Windows.Forms.Label();
             this.label18 = new System.Windows.Forms.Label();
             this.textBoxMemUnit = new System.Windows.Forms.TextBox();
             this.textBoxSR = new System.Windows.Forms.TextBox();
@@ -111,14 +111,14 @@
             // 
             // lzlabel_finish
             // 
-            this.lzlabel_finish.AutoSize = true;
-            this.lzlabel_finish.Font = new System.Drawing.Font("宋体", 15F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.lzlabel_finish.ForeColor = System.Drawing.SystemColors.MenuHighlight;
-            this.lzlabel_finish.Location = new System.Drawing.Point(219, 756);
-            this.lzlabel_finish.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            this.lzlabel_finish.Name = "lzlabel_finish";
-            this.lzlabel_finish.Size = new System.Drawing.Size(0, 25);
-            this.lzlabel_finish.TabIndex = 44;
+            this.label_finish.AutoSize = true;
+            this.label_finish.Font = new System.Drawing.Font("宋体", 15F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.label_finish.ForeColor = System.Drawing.SystemColors.MenuHighlight;
+            this.label_finish.Location = new System.Drawing.Point(219, 756);
+            this.label_finish.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this.label_finish.Name = "lzlabel_finish";
+            this.label_finish.Size = new System.Drawing.Size(0, 25);
+            this.label_finish.TabIndex = 44;
             // 
             // label18
             // 
@@ -1118,7 +1118,7 @@
             this.Controls.Add(this.btnOpenFile);
             this.Controls.Add(this.groupBoxGenericRegister);
             this.Controls.Add(this.groupBoxOtherRegister);
-            this.Controls.Add(this.lzlabel_finish);
+            this.Controls.Add(this.label_finish);
             this.Controls.Add(this.listBoxInstCycle);
             this.Controls.Add(this.label3);
             this.Controls.Add(this.label2);
@@ -1143,7 +1143,7 @@
         }
 
         #endregion
-        private System.Windows.Forms.Label lzlabel_finish;
+        private System.Windows.Forms.Label label_finish;
         private System.Windows.Forms.Label label18;
         private System.Windows.Forms.TextBox textBoxMemUnit;
         private System.Windows.Forms.TextBox textBoxSR;
