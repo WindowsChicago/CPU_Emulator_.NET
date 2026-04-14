@@ -30,7 +30,6 @@
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
             this.label_finish = new System.Windows.Forms.Label();
-            this.label18 = new System.Windows.Forms.Label();
             this.textBoxMemUnit = new System.Windows.Forms.TextBox();
             this.textBoxSR = new System.Windows.Forms.TextBox();
             this.textBoxPC = new System.Windows.Forms.TextBox();
@@ -109,40 +108,31 @@
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
             this.SuspendLayout();
             // 
-            // lzlabel_finish
+            // label_finish
             // 
             this.label_finish.AutoSize = true;
             this.label_finish.Font = new System.Drawing.Font("宋体", 15F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.label_finish.ForeColor = System.Drawing.SystemColors.MenuHighlight;
-            this.label_finish.Location = new System.Drawing.Point(219, 756);
+            this.label_finish.Location = new System.Drawing.Point(219, 761);
             this.label_finish.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            this.label_finish.Name = "lzlabel_finish";
+            this.label_finish.Name = "label_finish";
             this.label_finish.Size = new System.Drawing.Size(0, 25);
             this.label_finish.TabIndex = 44;
-            // 
-            // label18
-            // 
-            this.label18.AutoSize = true;
-            this.label18.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.label18.Location = new System.Drawing.Point(1239, 94);
-            this.label18.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            this.label18.Name = "label18";
-            this.label18.Size = new System.Drawing.Size(120, 25);
-            this.label18.TabIndex = 42;
-            this.label18.Text = "实时内存操作";
             // 
             // textBoxMemUnit
             // 
             this.textBoxMemUnit.BackColor = System.Drawing.Color.White;
             this.textBoxMemUnit.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxMemUnit.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBoxMemUnit.Location = new System.Drawing.Point(1244, 123);
+            this.textBoxMemUnit.Location = new System.Drawing.Point(1245, 115);
             this.textBoxMemUnit.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxMemUnit.Multiline = true;
             this.textBoxMemUnit.Name = "textBoxMemUnit";
             this.textBoxMemUnit.ReadOnly = true;
-            this.textBoxMemUnit.Size = new System.Drawing.Size(98, 33);
+            this.textBoxMemUnit.Size = new System.Drawing.Size(65, 30);
             this.textBoxMemUnit.TabIndex = 41;
+            this.textBoxMemUnit.Text = "00";
+            this.textBoxMemUnit.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // textBoxSR
             // 
@@ -383,7 +373,7 @@
             "ST",
             "DT",
             "ET"});
-            this.listBoxInstCycle.Location = new System.Drawing.Point(639, 589);
+            this.listBoxInstCycle.Location = new System.Drawing.Point(638, 644);
             this.listBoxInstCycle.Margin = new System.Windows.Forms.Padding(4);
             this.listBoxInstCycle.Name = "listBoxInstCycle";
             this.listBoxInstCycle.Size = new System.Drawing.Size(94, 122);
@@ -394,7 +384,7 @@
             this.label3.AutoSize = true;
             this.label3.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.label3.ForeColor = System.Drawing.SystemColors.MenuText;
-            this.label3.Location = new System.Drawing.Point(649, 560);
+            this.label3.Location = new System.Drawing.Point(640, 612);
             this.label3.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label3.Name = "label3";
             this.label3.Size = new System.Drawing.Size(84, 25);
@@ -456,7 +446,7 @@
             this.btnOpenFile.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.btnOpenFile.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnOpenFile.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnOpenFile.Location = new System.Drawing.Point(757, 779);
+            this.btnOpenFile.Location = new System.Drawing.Point(757, 783);
             this.btnOpenFile.Margin = new System.Windows.Forms.Padding(4);
             this.btnOpenFile.Name = "btnOpenFile";
             this.btnOpenFile.Size = new System.Drawing.Size(120, 50);
@@ -470,7 +460,7 @@
             this.btnAutoStart.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.btnAutoStart.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnAutoStart.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnAutoStart.Location = new System.Drawing.Point(758, 715);
+            this.btnAutoStart.Location = new System.Drawing.Point(758, 719);
             this.btnAutoStart.Margin = new System.Windows.Forms.Padding(4);
             this.btnAutoStart.Name = "btnAutoStart";
             this.btnAutoStart.Size = new System.Drawing.Size(120, 50);
@@ -484,7 +474,7 @@
             this.btnOneStep.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.btnOneStep.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnOneStep.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnOneStep.Location = new System.Drawing.Point(886, 715);
+            this.btnOneStep.Location = new System.Drawing.Point(886, 719);
             this.btnOneStep.Margin = new System.Windows.Forms.Padding(4);
             this.btnOneStep.Name = "btnOneStep";
             this.btnOneStep.Size = new System.Drawing.Size(120, 50);
@@ -498,7 +488,7 @@
             this.btnReset.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.btnReset.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnReset.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnReset.Location = new System.Drawing.Point(1142, 715);
+            this.btnReset.Location = new System.Drawing.Point(1142, 719);
             this.btnReset.Margin = new System.Windows.Forms.Padding(4);
             this.btnReset.Name = "btnReset";
             this.btnReset.Size = new System.Drawing.Size(120, 50);
@@ -819,17 +809,17 @@
             this.listBoxMemory.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.listBoxMemory.FormattingEnabled = true;
             this.listBoxMemory.ItemHeight = 24;
-            this.listBoxMemory.Location = new System.Drawing.Point(28, 586);
+            this.listBoxMemory.Location = new System.Drawing.Point(28, 591);
             this.listBoxMemory.Margin = new System.Windows.Forms.Padding(4);
             this.listBoxMemory.Name = "listBoxMemory";
-            this.listBoxMemory.Size = new System.Drawing.Size(220, 242);
+            this.listBoxMemory.Size = new System.Drawing.Size(243, 242);
             this.listBoxMemory.TabIndex = 56;
             // 
             // label15
             // 
             this.label15.AutoSize = true;
             this.label15.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.label15.Location = new System.Drawing.Point(350, 560);
+            this.label15.Location = new System.Drawing.Point(387, 565);
             this.label15.Margin = new System.Windows.Forms.Padding(5, 0, 5, 0);
             this.label15.Name = "label15";
             this.label15.Size = new System.Drawing.Size(102, 25);
@@ -852,7 +842,7 @@
             this.label25.AutoSize = true;
             this.label25.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.label25.ForeColor = System.Drawing.SystemColors.MenuText;
-            this.label25.Location = new System.Drawing.Point(82, 560);
+            this.label25.Location = new System.Drawing.Point(89, 565);
             this.label25.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label25.Name = "label25";
             this.label25.Size = new System.Drawing.Size(102, 25);
@@ -863,7 +853,7 @@
             // 
             this.textBoxManualExe.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxManualExe.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBoxManualExe.Location = new System.Drawing.Point(887, 779);
+            this.textBoxManualExe.Location = new System.Drawing.Point(887, 783);
             this.textBoxManualExe.Margin = new System.Windows.Forms.Padding(10);
             this.textBoxManualExe.Multiline = true;
             this.textBoxManualExe.Name = "textBoxManualExe";
@@ -876,7 +866,7 @@
             this.btnManualExe.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.btnManualExe.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnManualExe.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnManualExe.Location = new System.Drawing.Point(1270, 779);
+            this.btnManualExe.Location = new System.Drawing.Point(1270, 783);
             this.btnManualExe.Margin = new System.Windows.Forms.Padding(4);
             this.btnManualExe.Name = "btnManualExe";
             this.btnManualExe.Size = new System.Drawing.Size(120, 50);
@@ -891,9 +881,9 @@
             this.listBoxInstMemory.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.listBoxInstMemory.FormattingEnabled = true;
             this.listBoxInstMemory.ItemHeight = 24;
-            this.listBoxInstMemory.Location = new System.Drawing.Point(265, 586);
+            this.listBoxInstMemory.Location = new System.Drawing.Point(300, 591);
             this.listBoxInstMemory.Name = "listBoxInstMemory";
-            this.listBoxInstMemory.Size = new System.Drawing.Size(307, 242);
+            this.listBoxInstMemory.Size = new System.Drawing.Size(312, 242);
             this.listBoxInstMemory.TabIndex = 63;
             this.listBoxInstMemory.SelectedIndexChanged += new System.EventHandler(this.listBoxInstMemory_SelectedIndexChanged);
             // 
@@ -913,7 +903,7 @@
             this.btnQuickStart.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.btnQuickStart.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnQuickStart.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnQuickStart.Location = new System.Drawing.Point(1014, 715);
+            this.btnQuickStart.Location = new System.Drawing.Point(1014, 719);
             this.btnQuickStart.Margin = new System.Windows.Forms.Padding(4);
             this.btnQuickStart.Name = "btnQuickStart";
             this.btnQuickStart.Size = new System.Drawing.Size(120, 50);
@@ -927,7 +917,7 @@
             this.btnClear.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.btnClear.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnClear.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnClear.Location = new System.Drawing.Point(1270, 715);
+            this.btnClear.Location = new System.Drawing.Point(1270, 719);
             this.btnClear.Margin = new System.Windows.Forms.Padding(4);
             this.btnClear.Name = "btnClear";
             this.btnClear.Size = new System.Drawing.Size(120, 50);
@@ -939,7 +929,7 @@
             // pictureBox1
             // 
             this.pictureBox1.Image = global::CPU_Emulator.Properties.Resources.cpu1;
-            this.pictureBox1.Location = new System.Drawing.Point(775, 23);
+            this.pictureBox1.Location = new System.Drawing.Point(781, 21);
             this.pictureBox1.Name = "pictureBox1";
             this.pictureBox1.Size = new System.Drawing.Size(567, 680);
             this.pictureBox1.SizeMode = System.Windows.Forms.PictureBoxSizeMode.StretchImage;
@@ -951,7 +941,7 @@
             this.textBoxTEMP2.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxTEMP2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxTEMP2.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBoxTEMP2.Location = new System.Drawing.Point(826, 662);
+            this.textBoxTEMP2.Location = new System.Drawing.Point(832, 660);
             this.textBoxTEMP2.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxTEMP2.Name = "textBoxTEMP2";
             this.textBoxTEMP2.ReadOnly = true;
@@ -965,7 +955,7 @@
             this.textBoxDR2.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxDR2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxDR2.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBoxDR2.Location = new System.Drawing.Point(826, 589);
+            this.textBoxDR2.Location = new System.Drawing.Point(832, 587);
             this.textBoxDR2.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxDR2.Multiline = true;
             this.textBoxDR2.Name = "textBoxDR2";
@@ -979,7 +969,7 @@
             this.textBoxLA2.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxLA2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxLA2.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBoxLA2.Location = new System.Drawing.Point(791, 251);
+            this.textBoxLA2.Location = new System.Drawing.Point(797, 249);
             this.textBoxLA2.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxLA2.Name = "textBoxLA2";
             this.textBoxLA2.ReadOnly = true;
@@ -993,7 +983,7 @@
             this.textBoxBUS2.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxBUS2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxBUS2.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBoxBUS2.Location = new System.Drawing.Point(1052, 23);
+            this.textBoxBUS2.Location = new System.Drawing.Point(1058, 21);
             this.textBoxBUS2.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxBUS2.Multiline = true;
             this.textBoxBUS2.Name = "textBoxBUS2";
@@ -1007,7 +997,7 @@
             this.textBoxSR2.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxSR2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxSR2.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBoxSR2.Location = new System.Drawing.Point(826, 514);
+            this.textBoxSR2.Location = new System.Drawing.Point(832, 512);
             this.textBoxSR2.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxSR2.Name = "textBoxSR2";
             this.textBoxSR2.ReadOnly = true;
@@ -1021,7 +1011,7 @@
             this.textBoxLT2.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxLT2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxLT2.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBoxLT2.Location = new System.Drawing.Point(834, 38);
+            this.textBoxLT2.Location = new System.Drawing.Point(840, 36);
             this.textBoxLT2.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxLT2.Name = "textBoxLT2";
             this.textBoxLT2.ReadOnly = true;
@@ -1035,7 +1025,7 @@
             this.textBoxIR2.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxIR2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxIR2.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBoxIR2.Location = new System.Drawing.Point(1159, 251);
+            this.textBoxIR2.Location = new System.Drawing.Point(1165, 249);
             this.textBoxIR2.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxIR2.Multiline = true;
             this.textBoxIR2.Name = "textBoxIR2";
@@ -1049,7 +1039,7 @@
             this.textBoxPC2.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxPC2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxPC2.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBoxPC2.Location = new System.Drawing.Point(1184, 672);
+            this.textBoxPC2.Location = new System.Drawing.Point(1190, 670);
             this.textBoxPC2.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxPC2.Name = "textBoxPC2";
             this.textBoxPC2.Size = new System.Drawing.Size(65, 31);
@@ -1062,7 +1052,7 @@
             this.textBoxMDR2.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxMDR2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxMDR2.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBoxMDR2.Location = new System.Drawing.Point(1231, 197);
+            this.textBoxMDR2.Location = new System.Drawing.Point(1237, 195);
             this.textBoxMDR2.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxMDR2.Name = "textBoxMDR2";
             this.textBoxMDR2.Size = new System.Drawing.Size(65, 31);
@@ -1075,7 +1065,7 @@
             this.textBoxMAR2.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxMAR2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxMAR2.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBoxMAR2.Location = new System.Drawing.Point(1231, 52);
+            this.textBoxMAR2.Location = new System.Drawing.Point(1237, 50);
             this.textBoxMAR2.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxMAR2.Name = "textBoxMAR2";
             this.textBoxMAR2.Size = new System.Drawing.Size(65, 31);
@@ -1088,8 +1078,7 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.White;
-            this.ClientSize = new System.Drawing.Size(1684, 858);
-            this.Controls.Add(this.label18);
+            this.ClientSize = new System.Drawing.Size(1403, 866);
             this.Controls.Add(this.textBoxMDR2);
             this.Controls.Add(this.textBoxMAR2);
             this.Controls.Add(this.textBoxTEMP2);
@@ -1144,7 +1133,6 @@
 
         #endregion
         private System.Windows.Forms.Label label_finish;
-        private System.Windows.Forms.Label label18;
         private System.Windows.Forms.TextBox textBoxMemUnit;
         private System.Windows.Forms.TextBox textBoxSR;
         private System.Windows.Forms.TextBox textBoxPC;
