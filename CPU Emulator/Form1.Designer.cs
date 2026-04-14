@@ -84,7 +84,7 @@
             this.btnManualExe = new System.Windows.Forms.Button();
             this.label13 = new System.Windows.Forms.Label();
             this.listBoxInstMemory = new System.Windows.Forms.ListBox();
-            this.textBoxMicroInst = new System.Windows.Forms.RichTextBox();
+            this.textBoxMicroInst = new System.Windows.Forms.TextBox();
             this.groupBoxGenericRegister.SuspendLayout();
             this.groupBoxOtherRegister.SuspendLayout();
             this.SuspendLayout();
@@ -768,16 +768,17 @@
             this.listBoxInstMemory.Name = "listBoxInstMemory";
             this.listBoxInstMemory.Size = new System.Drawing.Size(307, 244);
             this.listBoxInstMemory.TabIndex = 63;
+            this.listBoxInstMemory.SelectedIndexChanged += new System.EventHandler(this.listBoxInstMemory_SelectedIndexChanged);
             // 
             // textBoxMicroInst
             // 
             this.textBoxMicroInst.BackColor = System.Drawing.SystemColors.ControlLightLight;
             this.textBoxMicroInst.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxMicroInst.Location = new System.Drawing.Point(834, 71);
+            this.textBoxMicroInst.Multiline = true;
             this.textBoxMicroInst.Name = "textBoxMicroInst";
             this.textBoxMicroInst.Size = new System.Drawing.Size(494, 304);
             this.textBoxMicroInst.TabIndex = 64;
-            this.textBoxMicroInst.Text = "";
             // 
             // Form1
             // 
@@ -881,7 +882,7 @@
         private System.Windows.Forms.Button btnManualExe;
         private System.Windows.Forms.Label label13;
         private System.Windows.Forms.ListBox listBoxInstMemory;
-        private System.Windows.Forms.RichTextBox textBoxMicroInst;
+        private System.Windows.Forms.TextBox textBoxMicroInst;
     }
 }
 
