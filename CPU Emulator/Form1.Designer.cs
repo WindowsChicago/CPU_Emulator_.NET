@@ -105,18 +105,18 @@
             // 
             this.label18.AutoSize = true;
             this.label18.Font = new System.Drawing.Font("宋体", 12F);
-            this.label18.Location = new System.Drawing.Point(1206, 427);
+            this.label18.Location = new System.Drawing.Point(450, 733);
             this.label18.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label18.Name = "label18";
-            this.label18.Size = new System.Drawing.Size(89, 20);
+            this.label18.Size = new System.Drawing.Size(129, 20);
             this.label18.TabIndex = 42;
-            this.label18.Text = "主存单元";
+            this.label18.Text = "主存单元操作";
             // 
             // textBoxMemUnit
             // 
             this.textBoxMemUnit.BackColor = System.Drawing.Color.White;
             this.textBoxMemUnit.Font = new System.Drawing.Font("微软雅黑", 21.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.textBoxMemUnit.Location = new System.Drawing.Point(1199, 451);
+            this.textBoxMemUnit.Location = new System.Drawing.Point(443, 757);
             this.textBoxMemUnit.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxMemUnit.Multiline = true;
             this.textBoxMemUnit.Name = "textBoxMemUnit";
@@ -419,7 +419,7 @@
             this.btnOpenFile.BackColor = System.Drawing.SystemColors.ButtonFace;
             this.btnOpenFile.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
             this.btnOpenFile.Font = new System.Drawing.Font("宋体", 12F);
-            this.btnOpenFile.Location = new System.Drawing.Point(1210, 644);
+            this.btnOpenFile.Location = new System.Drawing.Point(1019, 714);
             this.btnOpenFile.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.btnOpenFile.Name = "btnOpenFile";
             this.btnOpenFile.Size = new System.Drawing.Size(132, 55);
@@ -433,7 +433,7 @@
             this.btnAutoStart.BackColor = System.Drawing.SystemColors.ButtonFace;
             this.btnAutoStart.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
             this.btnAutoStart.Font = new System.Drawing.Font("宋体", 12F);
-            this.btnAutoStart.Location = new System.Drawing.Point(1420, 644);
+            this.btnAutoStart.Location = new System.Drawing.Point(1229, 714);
             this.btnAutoStart.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.btnAutoStart.Name = "btnAutoStart";
             this.btnAutoStart.Size = new System.Drawing.Size(132, 55);
@@ -447,7 +447,7 @@
             this.btnOneStep.BackColor = System.Drawing.SystemColors.ButtonFace;
             this.btnOneStep.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
             this.btnOneStep.Font = new System.Drawing.Font("宋体", 12F);
-            this.btnOneStep.Location = new System.Drawing.Point(1210, 720);
+            this.btnOneStep.Location = new System.Drawing.Point(1019, 790);
             this.btnOneStep.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.btnOneStep.Name = "btnOneStep";
             this.btnOneStep.Size = new System.Drawing.Size(132, 55);
@@ -461,7 +461,7 @@
             this.btnReset.BackColor = System.Drawing.SystemColors.ButtonFace;
             this.btnReset.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
             this.btnReset.Font = new System.Drawing.Font("宋体", 12F);
-            this.btnReset.Location = new System.Drawing.Point(1422, 720);
+            this.btnReset.Location = new System.Drawing.Point(1231, 790);
             this.btnReset.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.btnReset.Name = "btnReset";
             this.btnReset.Size = new System.Drawing.Size(131, 55);
@@ -759,7 +759,7 @@
             // textBoxManualExe
             // 
             this.textBoxManualExe.Font = new System.Drawing.Font("宋体", 12F);
-            this.textBoxManualExe.Location = new System.Drawing.Point(1210, 584);
+            this.textBoxManualExe.Location = new System.Drawing.Point(1019, 654);
             this.textBoxManualExe.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxManualExe.Multiline = true;
             this.textBoxManualExe.Name = "textBoxManualExe";
@@ -770,7 +770,7 @@
             // 
             this.btnManualExe.BackColor = System.Drawing.SystemColors.ButtonFace;
             this.btnManualExe.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
-            this.btnManualExe.Location = new System.Drawing.Point(1471, 584);
+            this.btnManualExe.Location = new System.Drawing.Point(1280, 654);
             this.btnManualExe.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.btnManualExe.Name = "btnManualExe";
             this.btnManualExe.Size = new System.Drawing.Size(92, 40);
@@ -784,7 +784,7 @@
             this.label13.AutoSize = true;
             this.label13.Font = new System.Drawing.Font("宋体", 12F);
             this.label13.ForeColor = System.Drawing.SystemColors.MenuText;
-            this.label13.Location = new System.Drawing.Point(1206, 547);
+            this.label13.Location = new System.Drawing.Point(1015, 617);
             this.label13.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label13.Name = "label13";
             this.label13.Size = new System.Drawing.Size(149, 20);
