@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Threading;
+using System.Reflection;
 
 namespace CPU_Emulator
 {
@@ -89,6 +90,44 @@ namespace CPU_Emulator
         /******************通用复位函数****************/
         private void ResetData()
         {
+            highlightTokens.Clear();
+
+            Action<Control> resetBackground = ctrl => {
+                if (ctrl is TextBox)
+                {
+                    ctrl.BackColor = SystemColors.Window;
+                }
+            };
+
+            // 通用寄存器组
+            foreach (Control ctrl in groupBoxGenericRegister.Controls)
+            {
+                resetBackground(ctrl);
+            }
+
+            // 其他寄存器组
+            foreach (Control ctrl in groupBoxOtherRegister.Controls)
+            {
+                resetBackground(ctrl);
+            }
+
+            // 特殊寄存器
+            textBox_LA.BackColor = SystemColors.Window;
+            textBox_LT.BackColor = SystemColors.Window;
+            textBox_TEMP.BackColor = SystemColors.Window;
+
+            // ... 原有的复位代码保持不变 ...
+            // 寄存器组复位
+            foreach (Control i in groupBoxGenericRegister.Controls)
+            {
+                if (i is TextBox)
+                {
+                    if (i == textBox_PC) i.Text = "0020";
+                    else if (i == textBox_SR) i.Text = "0000";
+                    else i.Text = "0000";
+                }
+            }
+
             //寄存器组复位 遍历
             foreach (Control i in groupBoxGenericRegister.Controls)
             {
@@ -325,18 +364,25 @@ namespace CPU_Emulator
                 int oldPC = PC; // 保存当前PC
                 PC += 2;        // PC自增
                 textBox_PC.Text = string.Format("{0:X4}", PC);
+                HighlightControl(textBox_PC);
                 textBox_MAR.Text = string.Format("{0:X4}", oldPC); // MAR=旧PC
+                HighlightControl(textBox_MAR);
                 textBox_BUS.Text = string.Format("{0:X4}", oldPC); // BUS=旧PC
+                HighlightControl(textBox_BUS);
                 string highByte = MM[oldPC];
                 string lowByte = MM[oldPC + 1];
                 string instruction = highByte + lowByte;
                 textBox_MDR.Text = Convert.ToInt32(instruction, 2).ToString("X4");
+                HighlightControl(textBox_MDR);
                 textBox_IR.Text = instruction;
+                
                 textBox_LT.Text = string.Format("{0:X4}", PC); // LT=新PC
+                HighlightControl(textBox_LT);
                 //
 
                 string temp = listBoxMachineInst.Items[times].ToString();
                 textBox_IR.Text = temp.Replace(" ", "");
+                HighlightControl(textBox_IR);
                 //新增输出修改
                 // 添加地址前缀的指令输出
                 FileStream fs = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
@@ -347,6 +393,7 @@ namespace CPU_Emulator
                 SaveData(0);  // 注意：实际不会输出内容（只处理a=3）
                 // 更新LA寄存器 (CLEAR LA)
                 textBox_LA.Text = "0000";
+                HighlightControl(textBox_LA);
             }
             if (listBoxInstCycle.SelectedIndex == 0)
             {
@@ -394,6 +441,10 @@ namespace CPU_Emulator
                     textBox_BUS.Text = "0000";
                     textBox_MDR.Text = "0000";
                     textBox_MAR.Text = "0000";
+                    HighlightControl(textBox_SR);
+                    HighlightControl(textBox_BUS);
+                    HighlightControl(textBox_MDR);
+                    HighlightControl(textBox_MAR);
                 }
                 else if (temp1 == "0001" || temp1 == "0010" || temp1 == "0011" || temp1 == "1010" || temp1 == "1111")//add\sub\mul\mov\st\
                 {
@@ -404,6 +455,11 @@ namespace CPU_Emulator
                         textBox_MDR.Text = String.Format("{0:X4}", num1_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num1);
                         UpdateLATemp(temp2);  // 新增
+                        HighlightControl(textBox_SR);
+                        HighlightControl(textBox_BUS);
+                        HighlightControl(textBox_MDR);
+                        HighlightControl(textBox_MAR);
+
                     }
                     else if (temp2 == "001" || temp2 == "010")  //ST (R)//ST (R)+
                     {
@@ -416,6 +472,10 @@ namespace CPU_Emulator
                         textBox_MDR.Text = String.Format("{0:X4}", num1_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
                         UpdateLATemp(temp2);  // 新增
+                        HighlightControl(textBox_SR);
+                        HighlightControl(textBox_BUS);
+                        HighlightControl(textBox_MDR);
+                        HighlightControl(textBox_MAR);
                     }
                     else if (temp2 == "011")   //ST @(R)+
                     {
@@ -428,6 +488,10 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num1_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num1_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        HighlightControl(textBox_SR);
+                        HighlightControl(textBox_BUS);
+                        HighlightControl(textBox_MDR);
+                        HighlightControl(textBox_MAR);
                         UpdateLATemp(temp2);  // 新增
 
                     }
@@ -435,10 +499,14 @@ namespace CPU_Emulator
                     if (temp2 == "001" || temp2 == "100")
                     {
                         textBox_LA.Text = textBox_BUS.Text; // 更新LA
+                        HighlightControl(textBox_LA);
+
                     }
                     if (temp2 == "011")
                     {
                         textBox_TEMP.Text = textBox_BUS.Text; // 更新TEMP
+                        HighlightControl(textBox_TEMP);
+
                     }
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(ST_MicroInst(temp2, temp3) + Environment.NewLine);
@@ -451,6 +519,10 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num2);
+                        HighlightControl(textBox_SR);
+                        HighlightControl(textBox_BUS);
+                        HighlightControl(textBox_MDR);
+                        HighlightControl(textBox_MAR);
                         UpdateLATemp(temp4);  // 新增
                     }
                     else if (temp4 == "001" || temp4 == "010")  //ST (R)//ST (R)+
@@ -463,6 +535,10 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        HighlightControl(textBox_SR);
+                        HighlightControl(textBox_BUS);
+                        HighlightControl(textBox_MDR);
+                        HighlightControl(textBox_MAR);
                         UpdateLATemp(temp4);  // 新增
                     }
                     else if (temp4 == "011")   //ST @(R)+
@@ -476,6 +552,10 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        HighlightControl(textBox_SR);
+                        HighlightControl(textBox_BUS);
+                        HighlightControl(textBox_MDR);
+                        HighlightControl(textBox_MAR);
                         UpdateLATemp(temp4);  // 新增
                     }
                     // 修改：使用文本框替换列表框
@@ -489,6 +569,10 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num2);
+                        HighlightControl(textBox_SR);
+                        HighlightControl(textBox_BUS);
+                        HighlightControl(textBox_MDR);
+                        HighlightControl(textBox_MAR);
                         UpdateLATemp(temp2);  // 新增
                     }
                     else if (temp4 == "001" || temp4 == "010")  //ST (R)//ST (R)+
@@ -501,6 +585,10 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        HighlightControl(textBox_SR);
+                        HighlightControl(textBox_BUS);
+                        HighlightControl(textBox_MDR);
+                        HighlightControl(textBox_MAR);
                         UpdateLATemp(temp2);  // 新增
                     }
                     else if (temp4 == "011")   //ST @(R)+
@@ -514,6 +602,10 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        HighlightControl(textBox_SR);
+                        HighlightControl(textBox_BUS);
+                        HighlightControl(textBox_MDR);
+                        HighlightControl(textBox_MAR);
                         UpdateLATemp(temp2);  // 新增
                     }
                     // 修改：使用文本框替换列表框
@@ -527,7 +619,11 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num2);
-                         UpdateLATemp(temp2);  // 新增
+                        HighlightControl(textBox_SR);
+                        HighlightControl(textBox_BUS);
+                        HighlightControl(textBox_MDR);
+                        HighlightControl(textBox_MAR);
+                        UpdateLATemp(temp2);  // 新增
                     }
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(ST_MicroInst(temp2, temp3) + Environment.NewLine);
@@ -539,6 +635,10 @@ namespace CPU_Emulator
                     textBox_BUS.Text = string.Format("{0:X4}", Convert.ToInt32(a, 2));
                     textBox_MDR.Text = string.Format("{0:X4}", Convert.ToInt32(a, 2));
                     textBox_MAR.Text = "0000";
+                    HighlightControl(textBox_SR);
+                    HighlightControl(textBox_BUS);
+                    HighlightControl(textBox_MDR);
+                    HighlightControl(textBox_MAR);
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText("ST:\r\nRs->BUS,BUS->SR\r\n" + Environment.NewLine);
                     textBox_LA.Text = textBox_BUS.Text;  // 新增
@@ -551,6 +651,10 @@ namespace CPU_Emulator
                     textBox_BUS.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_MDR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_MAR.Text = String.Format("{0:X4}", adr);
+                    HighlightControl(textBox_SR);
+                    HighlightControl(textBox_BUS);
+                    HighlightControl(textBox_MDR);
+                    HighlightControl(textBox_MAR);
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(ST_MicroInst("000", "111") + Environment.NewLine);
                     UpdateLATemp(temp2);  // 新增
@@ -560,19 +664,27 @@ namespace CPU_Emulator
                 if (temp1 == "0111" || temp1 == "1000") // JMP或JC指令
                 {
                     textBox_TEMP.Text = textBox_BUS.Text;
+                    HighlightControl(textBox_TEMP);
+
                 }
                 if (temp2 == "001" || temp2 == "010" || temp2 == "100")
                 {
                     textBox_LA.Text = textBox_BUS.Text; // 更新LA
+                    HighlightControl(textBox_LA);
+
                 }
                 if (temp2 == "011")
                 {
                     textBox_TEMP.Text = textBox_BUS.Text; // 更新TEMP
+                    HighlightControl(textBox_TEMP);
+
                 }
                 // 在自增操作后添加LT更新
                 if (temp2 == "010" || temp2 == "011")
                 {
                     textBox_LT.Text = textBoxes[num1].Text; // 自增后的值->LT
+                    HighlightControl(textBox_LT);
+
                 }
             }
             if (listBoxInstCycle.SelectedIndex == 2)
@@ -609,6 +721,10 @@ namespace CPU_Emulator
                     textBox_BUS.Text = "0000";
                     textBox_MDR.Text = "0000";
                     textBox_MAR.Text = "0000";
+                    HighlightControl(textBox_DR);
+                    HighlightControl(textBox_BUS);
+                    HighlightControl(textBox_MDR);
+                    HighlightControl(textBox_MAR);
                     UpdateLATemp(temp2);  // 新增
                 }
                 else if (temp1 == "0001" || temp1 == "0010" || temp1 == "0011" || temp1 == "1010" || temp1 == "1001")//add\sub\mul\mov\ld
@@ -619,6 +735,11 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num2);
+                        HighlightControl(textBox_DR);
+                        HighlightControl(textBox_BUS);
+                        HighlightControl(textBox_MDR);
+                        HighlightControl(textBox_MAR);
+
                         UpdateLATemp(temp2);  // 新增
                     }
                     else if (temp4 == "001" || temp4 == "010")  //ST (R)//ST (R)+
@@ -631,6 +752,10 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        HighlightControl(textBox_DR);
+                        HighlightControl(textBox_BUS);
+                        HighlightControl(textBox_MDR);
+                        HighlightControl(textBox_MAR);
                         UpdateLATemp(temp2);  // 新增
                     }
                     else if (temp4 == "011")   //ST @(R)+
@@ -644,6 +769,10 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
+                        HighlightControl(textBox_DR);
+                        HighlightControl(textBox_BUS);
+                        HighlightControl(textBox_MDR);
+                        HighlightControl(textBox_MAR);
                         UpdateLATemp(temp2);  // 新增
                     }
                     // 修改：使用文本框替换列表框
@@ -657,7 +786,11 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num2);
-                   // }
+                    HighlightControl(textBox_DR);
+                    HighlightControl(textBox_BUS);
+                    HighlightControl(textBox_MDR);
+                    HighlightControl(textBox_MAR);
+                    // }
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(DT_MicroInst(temp4, temp3) + Environment.NewLine);
                     UpdateLATemp(temp2);  // 新增
@@ -671,6 +804,10 @@ namespace CPU_Emulator
                     textBox_BUS.Text = string.Format("{0:X4}", num2_num);
                     textBox_MDR.Text = string.Format("{0:X4}", num2_num);
                     textBox_MAR.Text = String.Format("{0:X4}", num2);
+                    HighlightControl(textBox_DR);
+                    HighlightControl(textBox_BUS);
+                    HighlightControl(textBox_MDR);
+                    HighlightControl(textBox_MAR);
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText("DT:\r\nRd->BUS,BUS->LA\r\n" + Environment.NewLine);
                     UpdateLATemp(temp2);  // 新增
@@ -682,6 +819,10 @@ namespace CPU_Emulator
                     textBox_BUS.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_MDR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_MAR.Text = String.Format("{0:X4}", adr);
+                    HighlightControl(textBox_DR);
+                    HighlightControl(textBox_BUS);
+                    HighlightControl(textBox_MDR);
+                    HighlightControl(textBox_MAR);
                     // 修改：使用文本框替换列表框
                     textBoxMicroInst.AppendText(DT_MicroInst("000", "111") + Environment.NewLine);
                     UpdateLATemp(temp2);  // 新增
@@ -691,26 +832,35 @@ namespace CPU_Emulator
                 if (temp4 == "001" || temp4 == "010" || temp4 == "100")
                 {
                     textBox_LA.Text = textBox_BUS.Text; // 更新LA
+                    HighlightControl(textBox_LA);
+
                 }
                 if (temp4 == "011")
                 {
                     textBox_TEMP.Text = textBox_BUS.Text; // 更新TEMP
+                    HighlightControl(textBox_TEMP);
+
                 }
                 // 在自增操作后添加LT更新
                 if (temp4 == "010" || temp4 == "011")
                 {
                     textBox_LT.Text = textBoxes[num2].Text; // 自增后的值->LT
+                    HighlightControl(textBox_LT);
+
                 }
                 // 在跳转指令后添加TEMP更新
                 if (temp1 == "0111" || temp1 == "1000")
                 {
                     textBox_TEMP.Text = textBox_BUS.Text; // 目标地址->TEMP
+                    HighlightControl(textBox_TEMP);
                 }
             }
             if (listBoxInstCycle.SelectedIndex == 3)
             {
                 textBox_MDR.Text = "0000";
                 textBox_MAR.Text = "0000";
+                HighlightControl(textBox_MDR);
+                HighlightControl(textBox_MAR);
                 if (times <= listBoxAssemInst.Items.Count - 1)
                 {
                     string temp = listBoxMachineInst.Items[times].ToString();
@@ -1451,6 +1601,7 @@ namespace CPU_Emulator
                         // 修改这里：十六进制 -> 二进制
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
+                        HighlightControl(textBoxes[num2]);
                         if (num2 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num2;
@@ -1465,6 +1616,7 @@ namespace CPU_Emulator
                         if (destAddress < 8)
                         {
                             textBoxes[destAddress].Text = string.Format("{0:X4}", num);
+                            HighlightControl(textBoxes[destAddress]);
                         }
                         if (destAddress < listBoxMemory.Items.Count)
                         {
@@ -1523,6 +1675,7 @@ namespace CPU_Emulator
                         // 修改这里：十六进制 -> 二进制
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
+                        HighlightControl(textBoxes[num2]);
                         if (num2 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num2;
@@ -1537,6 +1690,7 @@ namespace CPU_Emulator
                         if (destAddress < 8)
                         {
                             textBoxes[destAddress].Text = string.Format("{0:X4}", num);
+                            HighlightControl(textBoxes[destAddress]);
                         }
                         if (destAddress < listBoxMemory.Items.Count)
                         {
@@ -1595,6 +1749,7 @@ namespace CPU_Emulator
                         // 修改这里：十六进制 -> 二进制
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
+                        HighlightControl(textBoxes[num2]);
                         if (num2 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num2;
@@ -1609,6 +1764,7 @@ namespace CPU_Emulator
                         if (destAddress < 8)
                         {
                             textBoxes[destAddress].Text = string.Format("{0:X4}", num);
+                            HighlightControl(textBoxes[destAddress]);
                         }
                         if (destAddress < listBoxMemory.Items.Count)
                         {
@@ -1643,6 +1799,7 @@ namespace CPU_Emulator
                         listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
                         MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
+                        HighlightControl(textBoxes[num1]);
                         if (num1 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num1;
@@ -1658,6 +1815,7 @@ namespace CPU_Emulator
                         listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
                         MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
+                        HighlightControl(textBoxes[num1]);
                         if (num1 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num1;
@@ -1680,6 +1838,7 @@ namespace CPU_Emulator
                         // 修改这里：十六进制 -> 二进制
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
                         textBoxes[num2].Text = string.Format("{0:X4}", num1_num);
+                        HighlightControl(textBoxes[num2]);
                         num = num1_num;
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                         if (num2 < listBoxMemory.Items.Count)
@@ -1709,6 +1868,7 @@ namespace CPU_Emulator
                         int newRegValue = Convert.ToInt32(MM[num2], 2) + 1;
                         MM[num2] = DecToBin(newRegValue);
                         textBoxes[num2].Text = string.Format("{0:X4}", newRegValue);
+                        HighlightControl(textBoxes[num2]);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
                         if (num2 < 256)
                         {
@@ -1726,6 +1886,7 @@ namespace CPU_Emulator
                         if (adr_dec < 8)
                         {
                             textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                            HighlightControl(textBoxes[num2]);
                         }
                         if (adr_dec < listBoxMemory.Items.Count)
                         {
@@ -1753,10 +1914,12 @@ namespace CPU_Emulator
                             listBoxMemory.SelectedIndex = adr_dec;
                         }
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                        HighlightControl(textBoxes[num2]);
                         textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
                         if (adr_dec < 8)
                         {
                             textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                            HighlightControl(textBoxes[adr_dec]);
                         }
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
@@ -1772,6 +1935,7 @@ namespace CPU_Emulator
                         if (adr_dec < 8)
                         {
                             textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                            HighlightControl(textBoxes[adr_dec]);
                         }
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                         if (adr_dec < listBoxMemory.Items.Count)
@@ -1809,6 +1973,7 @@ namespace CPU_Emulator
                         MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
                         num = PC;
                         textBoxes[num1].Text = string.Format("{0:X2}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
+                        HighlightControl(textBoxes[num1]);
                         if (num1 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num1;
@@ -1823,6 +1988,7 @@ namespace CPU_Emulator
                         MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
                         num = PC;
                         textBoxes[num1].Text = string.Format("{0:X2}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
+                        HighlightControl(textBoxes[num1]);
                         if (num1 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num1;
@@ -1896,6 +2062,7 @@ namespace CPU_Emulator
                         MM[num2] = DecToBin(num);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
+                        HighlightControl(textBoxes[num2]);
                         if (num2 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num2;
@@ -1908,6 +2075,7 @@ namespace CPU_Emulator
                         if (destAddress < 8)
                         {
                             textBoxes[destAddress].Text = string.Format("{0:X4}", num);
+                            HighlightControl(textBoxes[destAddress]);
                         }
                         if (destAddress < listBoxMemory.Items.Count)
                         {
@@ -1948,6 +2116,7 @@ namespace CPU_Emulator
                         MM[num2] = DecToBin(num);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
+                        HighlightControl(textBoxes[num2]);
                         if (num2 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num2;
@@ -1960,6 +2129,7 @@ namespace CPU_Emulator
                         if (destAddress < 8)
                         {
                             textBoxes[destAddress].Text = string.Format("{0:X4}", num);
+                            HighlightControl(textBoxes[destAddress]);
                         }
                         if (destAddress < listBoxMemory.Items.Count)
                         {
@@ -2013,6 +2183,7 @@ namespace CPU_Emulator
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
                         MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                        HighlightControl(textBoxes[num2]);
                         if (num2 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num2;
@@ -2037,6 +2208,7 @@ namespace CPU_Emulator
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
                         MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(MM[num2], 2));
+                        HighlightControl(textBoxes[num2]);
                         if (num2 < listBoxMemory.Items.Count)
                         {
                             listBoxMemory.SelectedIndex = num2;
@@ -2064,6 +2236,7 @@ namespace CPU_Emulator
                 int RD_index = Convert.ToInt32(strArray1[1], 2);
                 MM[RD_index] = strArray1[2];
                 textBoxes[RD_index].Text = string.Format("{0:X4}", Convert.ToInt32(strArray1[2], 2)).ToUpper();
+                HighlightControl(textBoxes[RD_index]);
                 num = Convert.ToInt32(strArray1[2], 2);
                 textBoxMemUnit.Text = string.Format("{0:X2}", num);
                 textBox_BUS.Text = String.Format("{0:X4}", num);
@@ -2079,6 +2252,7 @@ namespace CPU_Emulator
                 int adr = Convert.ToInt32(MM[7], 2);   //把KKKKKKKK转成10进制→adr
                 textBoxMemUnit.Text = string.Format("{0:X2}", Convert.ToInt32(MM[adr], 2));
                 textBoxes[Convert.ToInt32(strArray[2], 2)].Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
+                HighlightControl(textBoxes[Convert.ToInt32(strArray[2], 2)]);
                 textBox_BUS.Text = String.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                 MM[Convert.ToInt32(strArray[2], 2)] = DecToBin(Convert.ToInt32(MM[adr], 2));
                 listBoxMemory.Items[Convert.ToInt32(strArray[2], 2)] = Convert.ToInt32(strArray[2], 2).ToString("X4") + ":" + Convert.ToString(Convert.ToInt32(MM[adr], 2) & 0xFF, 2).PadLeft(8, '0');
@@ -2103,6 +2277,7 @@ namespace CPU_Emulator
         private void SetPSW(int v, int c, int n, int z)
         {
             textBox_PSW.Text = "     " + v + "    " + c + "    " + n + "    " + z;
+            HighlightControl(textBox_PSW); // 添加这行
         }
         //通用PSW状态判断器
         private void UpdatePSW(int result, ref int v, ref int c, ref int n, ref int z)
@@ -2264,33 +2439,81 @@ namespace CPU_Emulator
             if (addrMode == "001" || addrMode == "100")
             {
                 textBox_LA.Text = textBox_BUS.Text;
+                HighlightControl(textBox_LA);
             }
             if (addrMode == "011")
             {
                 textBox_TEMP.Text = textBox_BUS.Text;
+                HighlightControl(textBox_TEMP);
             }
         }
 
-        private int CalculateEffectiveAddress(string mode, int regIndex)
+
+        // 在类级别添加字典跟踪每个控件的取消标记
+        private readonly Dictionary<Control, CancellationTokenSource> highlightTokens =
+            new Dictionary<Control, CancellationTokenSource>();
+
+        private async void HighlightControl(Control control)
         {
-            switch (mode)
+            if (control == null || control.IsDisposed)
+                return;
+
+            // 取消该控件之前的未完成高亮任务
+            if (highlightTokens.TryGetValue(control, out var existingCts))
             {
-                case "001": // (R)
-                    return Convert.ToInt32(MM[regIndex], 2);
-                case "010": // (R)+
-                    int addr = Convert.ToInt32(MM[regIndex], 2);
-                    MM[regIndex] = DecToBin(addr + 1);
-                    return addr;
-                case "011": // @(R)+
-                    int ptr = Convert.ToInt32(MM[regIndex], 2);
-                    int effAddr = Convert.ToInt32(MM[ptr], 2);
-                    MM[regIndex] = DecToBin(ptr + 1);
-                    return effAddr;
-                case "100": // X(R)
-                    return Convert.ToInt32(MM[regIndex], 2) + X;
-                default:
-                    return 0;
+                existingCts.Cancel();
+                highlightTokens.Remove(control);
+            }
+
+            var cts = new CancellationTokenSource();
+            highlightTokens[control] = cts;
+
+            Color originalColor = control.BackColor;
+
+            try
+            {
+                // 确保在UI线程更新
+                if (control.InvokeRequired)
+                {
+                    control.Invoke((Action)(() => control.BackColor = Color.SkyBlue));
+                }
+                else
+                {
+                    control.BackColor = Color.SkyBlue;
+                }
+
+                // 异步等待时允许取消
+                await Task.Delay(300, cts.Token).ConfigureAwait(true);
+
+                if (cts.IsCancellationRequested || control.IsDisposed)
+                    return;
+
+                // 恢复颜色（确保在UI线程）
+                if (control.InvokeRequired)
+                {
+                    control.Invoke((Action)(() => control.BackColor = originalColor));
+                }
+                else
+                {
+                    control.BackColor = originalColor;
+                }
+            }
+            catch (TaskCanceledException)
+            {
+                // 任务被取消是正常情况
+            }
+            catch (Exception ex) when (ex is ObjectDisposedException || ex is InvalidOperationException)
+            {
+                // 安全忽略控件已释放的异常
+            }
+            finally
+            {
+                // 清理资源
+                if (highlightTokens.ContainsKey(control))
+                    highlightTokens.Remove(control);
+                cts.Dispose();
             }
         }
+
     }
 }
