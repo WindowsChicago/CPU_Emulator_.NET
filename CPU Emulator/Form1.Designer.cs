@@ -136,7 +136,7 @@
             // 
             // textBoxSR
             // 
-            this.textBoxSR.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBoxSR.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxSR.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxSR.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxSR.Location = new System.Drawing.Point(61, 65);
@@ -150,7 +150,7 @@
             // 
             // textBoxPC
             // 
-            this.textBoxPC.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBoxPC.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxPC.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxPC.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxPC.Location = new System.Drawing.Point(61, 141);
@@ -164,6 +164,7 @@
             // 
             // textBoxR7
             // 
+            this.textBoxR7.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxR7.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxR7.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxR7.Location = new System.Drawing.Point(188, 144);
@@ -178,6 +179,7 @@
             // 
             // textBoxR6
             // 
+            this.textBoxR6.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxR6.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxR6.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxR6.Location = new System.Drawing.Point(49, 144);
@@ -192,6 +194,7 @@
             // 
             // textBoxR5
             // 
+            this.textBoxR5.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxR5.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxR5.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxR5.Location = new System.Drawing.Point(188, 106);
@@ -206,6 +209,7 @@
             // 
             // textBoxR3
             // 
+            this.textBoxR3.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxR3.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxR3.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxR3.Location = new System.Drawing.Point(188, 68);
@@ -220,6 +224,7 @@
             // 
             // textBoxR4
             // 
+            this.textBoxR4.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxR4.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxR4.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxR4.Location = new System.Drawing.Point(49, 106);
@@ -234,6 +239,7 @@
             // 
             // textBoxR2
             // 
+            this.textBoxR2.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxR2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxR2.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxR2.Location = new System.Drawing.Point(49, 68);
@@ -248,6 +254,7 @@
             // 
             // textBoxR1
             // 
+            this.textBoxR1.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxR1.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxR1.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxR1.Location = new System.Drawing.Point(188, 30);
@@ -350,6 +357,7 @@
             // 
             // textBoxR0
             // 
+            this.textBoxR0.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxR0.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxR0.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxR0.Location = new System.Drawing.Point(49, 29);
@@ -564,7 +572,7 @@
             // 
             // textBoxTEMP
             // 
-            this.textBoxTEMP.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBoxTEMP.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxTEMP.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxTEMP.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxTEMP.Location = new System.Drawing.Point(133, 186);
@@ -588,7 +596,7 @@
             // 
             // textBoxLT
             // 
-            this.textBoxLT.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBoxLT.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxLT.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxLT.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxLT.Location = new System.Drawing.Point(188, 102);
@@ -602,7 +610,7 @@
             // 
             // textBoxLA
             // 
-            this.textBoxLA.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBoxLA.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxLA.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxLA.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxLA.Location = new System.Drawing.Point(60, 102);
@@ -636,7 +644,7 @@
             // 
             // textBoxDR
             // 
-            this.textBoxDR.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBoxDR.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxDR.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxDR.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxDR.Location = new System.Drawing.Point(188, 65);
@@ -660,7 +668,7 @@
             // 
             // textBoxPSW
             // 
-            this.textBoxPSW.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBoxPSW.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxPSW.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxPSW.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxPSW.Location = new System.Drawing.Point(59, 276);
@@ -682,7 +690,7 @@
             // 
             // textBoxIR
             // 
-            this.textBoxIR.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBoxIR.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxIR.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxIR.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxIR.Location = new System.Drawing.Point(61, 227);
@@ -696,7 +704,7 @@
             // 
             // textBoxMDR
             // 
-            this.textBoxMDR.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBoxMDR.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxMDR.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxMDR.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxMDR.Location = new System.Drawing.Point(188, 27);
@@ -709,7 +717,7 @@
             // 
             // textBoxMAR
             // 
-            this.textBoxMAR.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBoxMAR.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxMAR.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxMAR.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxMAR.Location = new System.Drawing.Point(61, 28);
@@ -752,7 +760,7 @@
             // 
             // textBoxBUS
             // 
-            this.textBoxBUS.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.textBoxBUS.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.textBoxBUS.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.textBoxBUS.Font = new System.Drawing.Font("微软雅黑", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBoxBUS.Location = new System.Drawing.Point(188, 141);
