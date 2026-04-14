@@ -1,4 +1,4 @@
-ï»¿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -10,114 +10,1066 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Threading;
-using System.Reflection;
 
 namespace CPU_Emulator
 {
 
     public partial class Form1 : Form
     {
-        String[] MM = new string[65536];   //ä¸»å­˜
-        int PC = 32;                    //16è¿›åˆ¶çš„1000ï¼ŒPCä»1000å¼€å§‹
-        int X;                            //å˜å€å¯»å€çš„ä½ç§»é‡  /*HSVNZC*/
-        string[] s1 = { "NOP", "ADD", "SUB", "MUL", "INC", "DEC", "NEG", "JMP", "JC", "MOV", "LDI", "LD", "ST" };
-        string[] s2 = { "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1010", "1110", "1001", "1111" };
+        String[] MM = new string[9999];   //Ö÷´æ
+        int PC = 32;                    //16½øÖÆµÄ1000£¬PC´Ó1000¿ªÊ¼
+        int X;                            //±äÖ·Ñ°Ö·µÄÎ»ÒÆÁ¿  /*HSVNZC*/
+        string[] s1 = { "NOP", "ADD", "SUB", "MUL", "INC", "DEC", "NEC", "JMP", "JC", "MOV", "LDI", "LD", "ST", "", "", "" };
+        string[] s2 = { "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1001", "1010", "1011", "1100", "1101", "1110", "1111" };
         string[] s3 = { "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7" };
         string[] s4 = { "000", "001", "010", "011", "100", "101", "110", "111" };
-
-        // åœ¨ç±»ä¸­æ·»åŠ å®šæ—¶å™¨å˜é‡
-        private System.Windows.Forms.Timer autoTimer;
-        private bool isAutoExecuting = false;
-
         public Form1()
         {
+
             InitializeComponent();
         }
-
         private void Form1_Load(object sender, EventArgs e)
         {
-            // åˆå§‹åŒ–å…¨éƒ¨65536ä¸ªå­˜å‚¨å•å…ƒ
-            for (int count = 0; count < 65536; count++)
+            for (int count = 0; count < 256; count++)    //½«¡°ÄÚ´æ¡±È«¸ñÊ½»¯Îª00
             {
                 MM[count] = "00000000";
-                // åªåœ¨å‰256é¡¹æ·»åŠ åˆ°åˆ—è¡¨æ¡†ï¼ˆé¿å…æ€§èƒ½é—®é¢˜ï¼‰
-                if (count < 256)
+                listBoxMemory.Items.Add(count.ToString("X4") + ":" + "00");
+            }
+            textBox_PC.Text = string.Format("{0:X4}", PC); //³õÊ¼»¯PCÏÔÊ¾¿ò
+        }
+        /*---------------- listbox1ºÍlistbox2Ñ¡ÖĞÍ¬²½------------------*/
+        private void listBox1_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            listBoxMachineInst.SelectedIndex = listBoxAssemInst.SelectedIndex;
+        }
+        private void listBox2_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            listBoxAssemInst.SelectedIndex = listBoxMachineInst.SelectedIndex;
+        }
+        private void Setpsw(int v, int c, int n, int z)
+        {
+            textBox_PSW.Text = "     " + v + "    " + c + "    " + n + "    " + z;
+        }
+        /*------------------------ÔËËã·½·¨---------------------------*/
+        private void operation(int i)
+        {
+            if (i > listBoxAssemInst.Items.Count - 1)
+            {
+                return;
+            }
+            X = PC;
+            TextBox[] textBoxes = new TextBox[] { textBox_R0, textBox_R1, textBox_R2, textBox_R3, textBox_R4, textBox_R5, textBox_R6, textBox_R7 };
+            listBoxAssemInst.SelectedIndex = i;
+            listBoxMachineInst.SelectedIndex = i;
+            string temp = listBoxMachineInst.Items[i].ToString();
+            temp = temp.Replace(" ", "");
+            string[] strArray = { temp.Substring(0, 4), temp.Substring(4, 3), temp.Substring(7, 3), temp.Substring(10, 3), temp.Substring(13, 3) };
+            int num = 0;                                                  //±íÊ¾ÔËËã½á¹û£¬ÓÃÓÚÏÔÊ¾ÓÚ¡°ÄÚ´æµ¥Ôª¡±
+            char[] hsvnzc = textBox_PSW.Text.ToCharArray();
+            int v = hsvnzc[5] - 48;
+            int c = hsvnzc[10] - 48;
+            int n = hsvnzc[15] - 48;
+            int z = hsvnzc[20] - 48;
+            if (strArray[0] != "1010" && strArray[0] != "1011" && strArray[0] != "0000") //²»ÊÊÓÃÓÚLDI/LD/NOP
+            {
+                int num1 = Convert.ToInt32(strArray[2], 2);               //Ô´²Ù×÷Êı¼Ä´æÆ÷ Ë÷ÒıÖµ£¬·½±ã²Ù×÷Êı×é
+                int num1_num = Convert.ToInt32(textBoxes[num1].Text, 16); //Ô´¼Ä´æÆ÷ÏÔÊ¾¿ò 16½øÖÆÊıÖµµÄ 10½øÖÆ±íÊ¾
+                int num2 = Convert.ToInt32(strArray[4], 2);               //Ä¿µÄ²Ù×÷Êı¼Ä´æÆ÷ Ë÷ÒıÖµ£¬·½±ã²Ù×÷Êı×é
+                int num2_num = Convert.ToInt32(textBoxes[num2].Text, 16); //Ä¿µÄ¼Ä´æÆ÷ÏÔÊ¾¿ò 16½øÖÆÊıÖµµÄ 10½øÖÆ±íÊ¾
+                /*------------ ADD -----------------*/
+                if (strArray[0] == "0001")
                 {
-                    listBoxMemory.Items.Add(count.ToString("X4") + ":" + "00000000");
+                    if (strArray[1] == "001")                            //Ô´²Ù×÷Êı(R)
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);      //µÃµ½Ô´²Ù×÷Êı
+                    }
+                    else if (strArray[1] == "010")                      //Ô´²Ù×÷Êı(R)+
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);      //µÃµ½Ô´²Ù×÷Êı
+                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
+                    }
+                    else if (strArray[1] == "011")                       //Ô´²Ù×÷Êı@(R)+
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);//µÃµ½Ô´²Ù×÷Êı
+                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
+                    }
+                    else if (strArray[1] == "100")                      //Ô´²Ù×÷ÊıX(R)
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2) + X;
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);//µÃµ½Ô´²Ù×÷Êı
+                        PC += 2;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                    }
+
+                    if (strArray[3] == "000")                            //Ä¿µÄ²Ù×÷Êı R
+                    {
+                        num = num2_num + num1_num;
+                        MM[num2] = DecimalToBinary(num);
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", num);
+                        textBox_BUS.Text = string.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "001")                       //Ä¿µÄ²Ù×÷Êı(R)
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2); //µÃµ½Ä¿µÄ²Ù×÷Êı
+                        num = num2_num + num1_num;
+                        MM[adr_dec] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+
+                    }
+                    else if (strArray[3] == "010")                       //Ä¿µÄ²Ù×÷Êı(R)+
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);//µÃµ½Ä¿µÄ²Ù×÷Êı
+                        num = num2_num + num1_num;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+
+                    }
+                    else if (strArray[3] == "011")                       //Ä¿µÄ²Ù×÷Êı@(R)+
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);//µÃµ½Ä¿µÄ²Ù×÷Êı
+                        num = num2_num + num1_num;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "100")                       //Ä¿µÄ²Ù×÷ÊıX(R)
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);//µÃµ½Ä¿µÄ²Ù×÷Êı
+                        num = num2_num + num1_num;
+                        MM[adr_dec] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        PC += 2;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    if (num < 0)
+                    {
+                        n = 1;
+                    }
+                    else
+                    {
+                        n = 0;
+                    }
+                    if (num == 0)
+                    {
+                        z = 1;
+                    }
+                    else
+                    {
+                        z = 0;
+                    }
+                    if (num > 127 && num < -128)
+                    {
+                        v = 1;
+                    }
+                    else
+                    {
+                        v = 0;
+                    }
+                    if (num > 255)
+                    {
+                        c = 1;
+                        num -= 256;
+                    }
+                    else
+                    {
+                        c = 0;
+                    }
+                    Setpsw(v, c, n, z);
+
+                }
+                /*---------------- SUB ----------------------*/
+                else if (strArray[0] == "0010")
+                {
+                    if (strArray[1] == "001")                           //Ô´²Ù×÷Êı(R)
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);//µÃµ½Ô´²Ù×÷Êı
+                    }
+                    else if (strArray[1] == "010")                      //Ô´²Ù×÷Êı(R)+
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);//µÃµ½Ô´²Ù×÷Êı
+                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
+                    }
+                    else if (strArray[1] == "011")                      //Ô´²Ù×÷Êı@(R)+
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);//µÃµ½Ô´²Ù×÷Êı
+                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
+                    }
+                    else if (strArray[1] == "100")                      //Ô´²Ù×÷ÊıX(R)
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2) + X;
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);//µÃµ½Ô´²Ù×÷Êı
+                        PC += 2;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                    }
+
+                    if (strArray[3] == "000")                           //Ä¿µÄ²Ù×÷Êı R
+                    {
+                        num = num2_num - num1_num;
+                        MM[num2] = DecimalToBinary(num);
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", num);
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    if (strArray[3] == "001")                           //Ä¿µÄ²Ù×÷Êı(R)
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);//µÃµ½Ä¿µÄ²Ù×÷Êı
+                        num = num2_num - num1_num;
+                        MM[adr_dec] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "010")                      //Ä¿µÄ²Ù×÷Êı(R)+
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);//µÃµ½Ä¿µÄ²Ù×÷Êı
+                        num = num2_num - num1_num;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "011")                      //Ä¿µÄ²Ù×÷Êı@(R)+
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);//µÃµ½Ä¿µÄ²Ù×÷Êı
+                        num = num2_num - num1_num;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "100")                     //Ä¿µÄ²Ù×÷ÊıX(R)
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);//µÃµ½Ä¿µÄ²Ù×÷Êı
+                        num = num2_num - num1_num;
+                        MM[adr_dec] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        PC += 2;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    if (num < 0)
+                    {
+                        n = 1;
+                    }
+                    else
+                    {
+                        n = 0;
+                    }
+                    if (num == 0)
+                    {
+                        z = 1;
+                    }
+                    else
+                    {
+                        z = 0;
+                    }
+                    if (num > 127 && num < -128)
+                    {
+                        v = 1;
+                    }
+                    else
+                    {
+                        v = 0;
+                    }
+                    if (num > 255)
+                    {
+                        c = 1;
+                        num -= 256;
+                    }
+                    else
+                    {
+                        c = 0;
+                    }
+                    Setpsw(v, c, n, z);
+                }
+                /*------------- MUL -------------------*/
+                else if (strArray[0] == "0011")
+                {
+                    if (strArray[1] == "001")                           //Ô´²Ù×÷Êı(R)
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);//µÃµ½Ô´²Ù×÷Êı
+                    }
+                    else if (strArray[1] == "010")                      //Ô´²Ù×÷Êı(R)+
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);//µÃµ½Ô´²Ù×÷Êı
+                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+
+                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
+                    }
+                    else if (strArray[1] == "011")                      //Ô´²Ù×÷Êı@(R)+
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);//µÃµ½Ô´²Ù×÷Êı
+                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+
+                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
+                    }
+                    else if (strArray[1] == "100")                      //Ô´²Ù×÷ÊıX(R)
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2) + X;
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);//µÃµ½Ô´²Ù×÷Êı
+                        PC += 2;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                    }
+
+                    if (strArray[3] == "000")                           //Ä¿µÄ²Ù×÷Êı R
+                    {
+                        num = num2_num * num1_num;
+                        MM[num2] = DecimalToBinary(num);
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", num);
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    if (strArray[3] == "001")                           //Ä¿µÄ²Ù×÷Êı(R)
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);//µÃµ½Ä¿µÄ²Ù×÷Êı
+                        num = num2_num * num1_num;
+                        MM[adr_dec] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+
+                    }
+                    else if (strArray[3] == "010")                      //Ä¿µÄ²Ù×÷Êı(R)+
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);//µÃµ½Ä¿µÄ²Ù×÷Êı
+                        num = num2_num * num1_num;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "011")                      //Ä¿µÄ²Ù×÷Êı@(R)+
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);//µÃµ½Ä¿µÄ²Ù×÷Êı
+                        num = num2_num * num1_num;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "100")                     //Ä¿µÄ²Ù×÷ÊıX(R)
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);//µÃµ½Ä¿µÄ²Ù×÷Êı
+                        num = num2_num * num1_num;
+                        MM[adr_dec] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        PC += 2;
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                        }
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    if (num == 0)
+                    {
+                        z = 1;
+                    }
+                    else
+                    {
+                        z = 0;
+                    }
+                    if (num > 255)
+                    {
+                        c = 1;
+                        num -= 256;
+                    }
+                    else
+                    {
+                        c = 0;
+                    }
+                    Setpsw(v, c, n, z);
+
+                }/*--------------- MOV --------------------*/
+                else if (strArray[0] == "1001")
+                {
+                    if (strArray[1] == "001")                    //Ô´²Ù×÷Êı (R)
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);
+                    }
+                    else if (strArray[1] == "010")                    //Ô´²Ù×÷Êı (R)+
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);//µÃµ½Ô´²Ù×÷Êı
+                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
+                    }
+                    else if (strArray[1] == "011")                    //Ô´²Ù×÷Êı @(R)+
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);//µÃµ½Ô´²Ù×÷Êı
+                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
+                    }
+                    else if (strArray[1] == "100")                   //Ô´²Ù×÷ÊıX(R)
+                    {
+                        string num1_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2) + X;
+                        num1_in_MM = MM[adr_dec];
+                        num1_num = Convert.ToInt32(num1_in_MM, 2);//µÃµ½Ô´²Ù×÷Êı
+                        PC += 2;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                    }
+
+                    if (strArray[3] == "000")                        //Ä¿µÄ²Ù×÷Êı R
+                    {
+                        MM[num2] = DecimalToBinary(num1_num);
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", num1_num);
+                        num = num1_num;
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "001")                   //Ä¿µÄ²Ù×÷Êı(R)
+                    {
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        MM[adr_dec] = Convert.ToString(num1_num, 2);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
+                        num = num1_num;
+                        textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "010")                  //Ä¿µÄ²Ù×÷Êı(R)+
+                    {
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        MM[adr_dec] = Convert.ToString(num1_num, 2);
+                        num = num1_num;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                        textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "011")                  //Ä¿µÄ²Ù×÷Êı@(R)+
+                    {
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2);
+                        MM[adr_dec] = Convert.ToString(num1_num, 2);
+                        num = num1_num;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                        textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "100")                  //Ä¿µÄ²Ù×÷ÊıX(R)
+                    {
+                        int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
+                        MM[adr_dec] = Convert.ToString(num1_num, 2);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
+                        num = num1_num;
+                        PC += 2;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                        textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
                 }
 
+                /*--------------- JMP --------------------------*/
+                else if (strArray[0] == "0111")
+                {
+                    if (strArray[3] == "000")
+                    {
+                        PC = Convert.ToInt32(num2_num.ToString(), 10);
+                        num = PC;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                        textBox_BUS.Text = String.Format("{0:X4}", PC);
+                    }
+                    else if (strArray[3] == "001") //(R)
+                    {
+                        PC = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2);
+                        num = PC;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                        textBox_BUS.Text = String.Format("{0:X4}", PC);
+                    }
+                    else if (strArray[3] == "010") //(R)+
+                    {
+                        PC = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2);
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                        textBox_BUS.Text = String.Format("{0:X4}", PC);
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        num = PC;
+                        textBoxes[num2].Text = string.Format("{0:X2}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                    }
+                    else if (strArray[3] == "011") //@(R)+
+                    {
+                        PC = Convert.ToInt32(MM[Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2)], 2);
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                        textBox_BUS.Text = String.Format("{0:X4}", PC);
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        num = PC;
+                        textBoxes[num2].Text = string.Format("{0:X2}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                    }
+                    else if (strArray[3] == "100") //X(R)
+                    {
+                        PC = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2) + X], 2);
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                        textBox_BUS.Text = String.Format("{0:X4}", PC);
+                        num = PC;
+                    }
+                }
+                /*---------------- JC -------------------*/
+                else if (strArray[0] == "1000")
+                {
+                    if (strArray[4] == "010")     //N
+                    {
+                        if (n == 1)
+                        {
+                            PC = Convert.ToInt32(num1_num.ToString(), 10);
+                            num = PC;
+                            textBox_PC.Text = string.Format("{0:X4}", PC);
+                            textBox_BUS.Text = String.Format("{0:X4}", PC);
+                        }
+                        else
+                        {
+                            textBox_BUS.Text = "0000";
+                        }
+                    }
+                    else if (strArray[4] == "001") //Z
+                    {
+                        if (z == 1)
+                        {
+
+                            PC = Convert.ToInt32(num1_num.ToString(), 10);
+                            num = PC;
+                            textBox_PC.Text = string.Format("{0:X4}", PC);
+                            textBox_BUS.Text = String.Format("{0:X4}", PC);
+                        }
+                        else
+                        {
+                            textBox_BUS.Text = "0000";
+                        }
+                    }
+
+                }
+                /*-------------- DEC ------------------*/
+                if (strArray[0] == "0101")
+                {
+                    if (strArray[3] == "000")
+                    {
+                        num = num2_num - 1;
+                        textBoxes[num2].Text = string.Format("{0:X4}", num);
+                        MM[num2] = DecimalToBinary(num);
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "001")  //DEC (R)
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);
+                        num = num2_num - 1;
+                        MM[adr_dec] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "010")  //DEC (R)+
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);
+                        num = num2_num - 1;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "011")   //DEC @(R)+
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        adr_dec = Convert.ToInt32(MM[adr_dec], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);
+                        num = num2_num - 1;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(MM[num2], 2));
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "100")   //DEC X(R)
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);
+                        num = num2_num - 1;
+                        MM[adr_dec] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        PC += 2;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    if (num < 0)
+                    {
+                        n = 1;
+                    }
+                    else
+                    {
+                        n = 0;
+                    }
+                    if (num == 0)
+                    {
+                        z = 1;
+                    }
+                    else
+                    {
+                        z = 0;
+                    }
+                    if (num > 127 && num < -128)
+                    {
+                        v = 1;
+                    }
+                    else
+                    {
+                        v = 0;
+                    }
+                    if (num > 255)
+                    {
+                        c = 1;
+                        num -= 256;
+                    }
+                    else
+                    {
+                        c = 0;
+                    }
+                    Setpsw(v, c, n, z);
+
+                }
+
+                /*************** INC ***************/
+                if (strArray[0] == "0100")
+                {
+                    if (strArray[3] == "000")       //INC R
+                    {
+                        num = num2_num + 1;
+                        textBoxes[num2].Text = string.Format("{0:X4}", num);
+                        MM[num2] = DecimalToBinary(num);
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "001")  //INC (R)
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);
+                        num = num2_num + 1;
+                        MM[adr_dec] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "010")  //INC (R)+
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);
+                        num = num2_num + 1;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "011")   //INC @(R)+
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2);
+                        adr_dec = Convert.ToInt32(MM[adr_dec], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);
+                        num = num2_num + 1;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(MM[num2], 2));
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[3] == "100")   //INC X(R)
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);
+                        num = num2_num + 1;
+                        MM[adr_dec] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        PC += 2;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                        if (adr_dec < 8)
+                        {
+                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                        }
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    if (num < 0)
+                    {
+                        n = 1;
+                    }
+                    else
+                    {
+                        n = 0;
+                    }
+                    if (num == 0)
+                    {
+                        z = 1;
+                    }
+                    else
+                    {
+                        z = 0;
+                    }
+                    if (num > 127 && num < -128)
+                    {
+                        v = 1;
+                    }
+                    else
+                    {
+                        v = 0;
+                    }
+                    if (num > 255)
+                    {
+                        c = 1;
+                        num -= 256;
+                    }
+                    else
+                    {
+                        c = 0;
+                    }
+                    Setpsw(v, c, n, z);
+                }
+                /***************** ST ******************/
+                if (strArray[0] == "1100")
+                {
+                    if (strArray[1] == "000")
+                    {
+                        num = num1_num;
+                        int adr_dec1 = Convert.ToInt32(MM[7], 2);
+                        MM[adr_dec1] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[1] == "001")  //ST (R)
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);
+                        num = num2_num;
+                        int adr_dec1 = Convert.ToInt32(MM[7], 2);
+                        MM[adr_dec1] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[1] == "010")  //ST (R)+
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);
+                        num = num2_num;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
+                        int adr_dec1 = Convert.ToInt32(MM[7], 2);
+                        MM[adr_dec1] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    else if (strArray[1] == "011")   //ST @(R)+
+                    {
+                        string num2_in_MM;
+                        int adr_dec = Convert.ToInt32(MM[num1], 2);
+                        adr_dec = Convert.ToInt32(MM[adr_dec], 2);
+                        num2_in_MM = MM[adr_dec];
+                        num2_num = Convert.ToInt32(num2_in_MM, 2);
+                        num = num2_num;
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(MM[num2], 2));
+                        int adr_dec1 = Convert.ToInt32(MM[7], 2);
+                        MM[adr_dec1] = DecimalToBinary(num);
+                        listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                }
+                textBoxMemUnit.Text = string.Format("{0:X2}", num);           //ÏÔÊ¾Ö÷´æµ¥Ôª            
             }
-
-            // åˆå§‹åŒ–æŒ‡ä»¤å­˜å‚¨å™¨æ˜¾ç¤º
-            listBoxInstMemory.Items.Clear();
-
-            // åˆå§‹åŒ–å¾®æŒ‡ä»¤æ–‡æœ¬æ¡†
-            textBoxMicroInst.Multiline = true;
-            textBoxMicroInst.ScrollBars = ScrollBars.Vertical;
-            textBoxMicroInst.WordWrap = true;
-            textBoxMicroInst.ReadOnly = true;
-
-            textBox_PC.Text = string.Format("{0:X4}", PC);
-            // åˆå§‹åŒ–å®šæ—¶å™¨
-            autoTimer = new System.Windows.Forms.Timer();
-            autoTimer.Interval = 300; // 300æ¯«ç§’ = 0.3ç§’
-            autoTimer.Tick += new EventHandler(AutoTimer_Tick);
-            // åˆå§‹åŒ–æ—¶ç¦ç”¨æŒ‰é’®
-            btnAutoStart.Enabled = false;
-            btnOneStep.Enabled = false;
-            btnReset.Enabled = false;
-            btnQuickStart.Enabled = false;
-            btnClear.Enabled = false;
+            /*************** LDI ***************/
+            if (strArray[0] == "1010")
+            {
+                string temp1 = listBoxMachineInst.Items[i].ToString();
+                string[] strArray1 = { temp.Substring(0, 4), temp.Substring(4, 4), temp.Substring(8, 8) };
+                int RD_index = Convert.ToInt32(strArray1[1], 2);
+                MM[RD_index] = strArray1[2];
+                textBoxes[RD_index].Text = string.Format("{0:X4}", Convert.ToInt32(strArray1[2], 2)).ToUpper();
+                num = Convert.ToInt32(strArray1[2], 2);
+                textBoxMemUnit.Text = string.Format("{0:X2}", num);
+                textBox_BUS.Text = String.Format("{0:X4}", num);
+                listBoxMemory.Items[RD_index] = RD_index.ToString("X4") + ":" + String.Format("{0:X2}", num);
+            }
+            /*************** LD ****************/
+            else if (strArray[0] == "1011")    //LD
+            {
+                int adr = Convert.ToInt32(MM[7], 2);   //°ÑKKKKKKKK×ª³É10½øÖÆ¡úadr
+                textBoxMemUnit.Text = string.Format("{0:X2}", Convert.ToInt32(MM[adr], 2));
+                textBoxes[Convert.ToInt32(strArray[4], 2)].Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
+                textBox_BUS.Text = String.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
+                MM[Convert.ToInt32(strArray[4], 2)] = DecimalToBinary(Convert.ToInt32(MM[adr], 2));
+                listBoxMemory.Items[Convert.ToInt32(strArray[4], 2)] = Convert.ToInt32(strArray[4], 2).ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[adr], 2));
+            }
         }
-        // å®šæ—¶å™¨çš„Tickäº‹ä»¶å¤„ç†
-        private void AutoTimer_Tick(object sender, EventArgs e)
+        /*------------------------Çó²¹·½·¨--------------------------------*/
+        private String GetBM(String num)
         {
-            // å¦‚æœè¿˜æ²¡æœ‰æ‰§è¡Œå®Œæ¯•
-            if (lzlabel_finish.Text != "å·²æ‰§è¡Œå®Œæ¯•ï¼")
+            String num_com = null;
+            int[] arr = new int[8];
+            for (int i = 0; i < 8; i++)
             {
-                btnOneStep_Click(this, EventArgs.Empty);
-
+                if (num[i] == '1') arr[i] = 0;
+                if (num[i] == '0') arr[i] = 1;
+                num_com += arr[i];
             }
-            else
+            int jinwei = 0;
+            String num_Plus1 = "00000001"; //È¡·´ºóµÄ°ËÎ»¶ş½øÖÆÊı¼ÓÉÏ00000001
+            for (int i = 7; i >= 0; i--)
             {
-                autoTimer.Stop();
-                isAutoExecuting = false;
-                //MessageBox.Show("å·²æ‰§è¡Œå®Œæ¯•ï¼");
+                arr[i] = num_com[i] ^ num_Plus1[i] ^ jinwei;
+                jinwei = 0;
+                if (arr[i] == 0)
+                {
+                    if (num_com[i] == '1' && num_Plus1[i] == '0' || num_com[i] == '0' && num_Plus1[i] == '1')
+                    {
+                        jinwei = 1;
+                    }
+                    else if (num_com[i] == '1' && num_Plus1[i] == '1')
+                    {
+                        jinwei = 1;
+                    }
+                    else jinwei = 0;
+                }
+                else if (arr[i] == 1)
+                {
+                    if (num_com[i] == '1' && num_Plus1[i] == '1')
+                        jinwei = 1;
+                }
+                else jinwei = 0;
             }
-
+            num_com = null;
+            for (int i = 0; i < 8; i++)
+                num_com += arr[i];
+            return num_com;
         }
-
-        /******************é€šç”¨å¤ä½å‡½æ•°****************/
+        /******************¸´Î»·½·¨****************/
         private void ResetData()
         {
-            highlightTokens.Clear();
-
-            Action<Control> resetBackground = ctrl => {
-                if (ctrl is TextBox)
-                {
-                    ctrl.BackColor = SystemColors.Window;
-                }
-            };
-
-            // é€šç”¨å¯„å­˜å™¨ç»„
-            foreach (Control ctrl in groupBoxGenericRegister.Controls)
-            {
-                resetBackground(ctrl);
-            }
-
-            // å…¶ä»–å¯„å­˜å™¨ç»„
-            foreach (Control ctrl in groupBoxOtherRegister.Controls)
-            {
-                resetBackground(ctrl);
-            }
-
-            // ç‰¹æ®Šå¯„å­˜å™¨
-            textBox_LA.BackColor = SystemColors.Window;
-            textBox_LT.BackColor = SystemColors.Window;
-            textBox_TEMP.BackColor = SystemColors.Window;
-
-            // ... åŸæœ‰çš„å¤ä½ä»£ç ä¿æŒä¸å˜ ...
-            // å¯„å­˜å™¨ç»„å¤ä½
+            //¼Ä´æÆ÷×é¸´Î» ±éÀú
             foreach (Control i in groupBoxGenericRegister.Controls)
             {
                 if (i is TextBox)
@@ -127,18 +1079,7 @@ namespace CPU_Emulator
                     else i.Text = "0000";
                 }
             }
-
-            //å¯„å­˜å™¨ç»„å¤ä½ éå†
-            foreach (Control i in groupBoxGenericRegister.Controls)
-            {
-                if (i is TextBox)
-                {
-                    if (i == textBox_PC) i.Text = "0020";
-                    else if (i == textBox_SR) i.Text = "0000";
-                    else i.Text = "0000";
-                }
-            }
-            //å…¶ä»–å¯„å­˜å™¨ç»„å¤ä½ éå†
+            //ÆäËû¼Ä´æÆ÷×é¸´Î» ±éÀú
             foreach (Control i in groupBoxOtherRegister.Controls)
             {
                 if (i is TextBox)
@@ -149,81 +1090,58 @@ namespace CPU_Emulator
                     else i.Text = "0000";
                 }
             }
-            for (int count = 0; count < 65536; count++)//å°†â€œå†…å­˜â€å…¨æ ¼å¼åŒ–ä¸º0F
+            for (int count = 0; count < 9999; count++)         //½«¡°ÄÚ´æ¡±È«¸ñÊ½»¯Îª0F
             {
                 MM[count] = "00000000";
             }
             listBoxInstCycle.SelectedIndex = 0;
             listBoxAssemInst.SelectedIndex = 0;
             listBoxMachineInst.SelectedIndex = 0;
-            listBoxInstMemory.SelectedIndex = 0;
             textBoxMemUnit.Text = null;
-
-            textBoxMicroInst.Clear();
-
-            // æ¸…ç©ºå¹¶é‡æ–°æ·»åŠ å‰256é¡¹åˆ°åˆ—è¡¨æ¡†
-            listBoxMemory.Items.Clear();
-            for (int count = 0; count < 256; count++)
+            listBoxMicroInst.Items.Clear();
+            for (int count = 0; count < 256; count++)    //½«¡°ÄÚ´æ¡±È«¸ñÊ½»¯Îª00
             {
-                listBoxMemory.Items.Add(count.ToString("X4") + ":" + "00000000");
+                MM[count] = "00000000";
+                listBoxMemory.Items.Add(count.ToString("X4") + ":" + "00");
             }
             times = 0;
             circle = 0;
             PC = 32;
-            // æ–°å¢å¯„å­˜å™¨å¤ä½
-            textBox_LA.Text = "0000";
-            textBox_LT.Text = "0000";
-            textBox_TEMP.Text = "0000";
-
-
         }
-
-        /*---------------- æ±‡ç¼–æŒ‡ä»¤å’Œæœºå™¨æŒ‡ä»¤åŒæ­¥é€‰ä¸­çŠ¶æ€------------------*/
-        private void listBoxAssemInst_SelectedIndexChanged(object sender, EventArgs e)
+        /*************Ê®½øÖÆ×ª¶ş½øÖÆ²¢²¹ÁãÖÁ8Î»****************/
+        public string DecimalToBinary(int decimalNum)
         {
-            listBoxMachineInst.SelectedIndex = listBoxAssemInst.SelectedIndex;
+            string binaryNum = Convert.ToString(decimalNum, 2);
+            int n = binaryNum.Length;
+            if (binaryNum.Length < 8)
+            {
+                for (int i = 0; i < 8 - n; i++)
+                {
+                    binaryNum = '0' + binaryNum;
+                }
+            }
+            return binaryNum;
         }
-        private void listBoxMachineInst_SelectedIndexChanged(object sender, EventArgs e)
+        //´ò¿ªÎÄ¼ş
+        private void lzbtn_open_Click(object sender, EventArgs e)
         {
-            listBoxAssemInst.SelectedIndex = listBoxMachineInst.SelectedIndex;
-        }
-        private void listBoxInstMemory_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            listBoxInstMemory.SelectedIndex = listBoxMachineInst.SelectedIndex;
-        }
-
-
-        /*************æ‰“å¼€æ±‡ç¼–æŒ‡ä»¤æ–‡ä»¶****************/
-        //æ‰“å¼€æ–‡ä»¶
-        private void btnOpenFile_Click(object sender, EventArgs e)
-        {
-            FileStream fs2 = new FileStream("è¿è¡Œè¿‡ç¨‹.txt", FileMode.Append, FileAccess.Write);
+            FileStream fs2 = new FileStream("ÔËĞĞ¹ı³Ì.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
-            sw1.WriteLine("å¯¼å…¥æ±‡ç¼–æŒ‡ä»¤æ–‡ä»¶");
+            sw1.WriteLine("µ¼Èë»ã±àÖ¸ÁîÎÄ¼ş");
             sw1.Close();
             fs2.Close();
             OpenFileDialog dialog = new OpenFileDialog();
-            dialog.Multiselect = false;                     //è¯¥å€¼ç¡®å®šæ˜¯å¦å¯ä»¥é€‰æ‹©å¤šä¸ªæ–‡ä»¶
-            dialog.Title = "é€‰æ‹©.dataæ–‡ä»¶";
-            dialog.Filter = "dataæ–‡ä»¶(*.data)|*.data";
+            dialog.Multiselect = false;                     //¸ÃÖµÈ·¶¨ÊÇ·ñ¿ÉÒÔÑ¡Ôñ¶à¸öÎÄ¼ş
+            dialog.Title = "ÇëÑ¡Ôñ.dataÎÄ¼ş";
+            dialog.Filter = "dataÎÄ¼ş(*.data)|*.data";
             dialog.InitialDirectory = System.Windows.Forms.Application.StartupPath;
             if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
             {
                 string file = dialog.FileName;
                 StreamReader sr = new StreamReader(file, Encoding.Default);
                 String line;
-                /*while ((line = sr.ReadLine()) != null)       //æŒ‰è¡Œè¯»å– lineä¸ºæ¯è¡Œçš„æ•°æ®
+                while ((line = sr.ReadLine()) != null)       //°´ĞĞ¶ÁÈ¡ lineÎªÃ¿ĞĞµÄÊı¾İ
                 {
-                    listBoxAssemInst.Items.Add(line.ToUpper());
-                }*/
-                while ((line = sr.ReadLine()) != null)
-                {
-                    // æ£€æŸ¥æŒ‡ä»¤æœ‰æ•ˆæ€§
-                    if (!IsInstructionValid(line))
-                    {
-                        MessageBox.Show($"éæ³•æŒ‡ä»¤: {line}", "é”™è¯¯", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                        continue;
-                    }
                     listBoxAssemInst.Items.Add(line.ToUpper());
                 }
             }
@@ -232,92 +1150,211 @@ namespace CPU_Emulator
                 for (int i = 0; i < listBoxAssemInst.Items.Count; i++)
                 {
                     string temp = listBoxAssemInst.Items[i].ToString();
+                    string FinMacCode = null;
+                    string[] MachineCode = new string[5];
+                    string[] strArray = new string[3];
+                    strArray = temp.Split(new char[] { ' ', ',', '£¬' }); //½«»ã±àÖ¸Áî·Ö¸î¿ª£¬´æ½østrArrayÊı×é
+                    string[] s2 = { "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1001", "1010", "1011", "1100", "1101", "1110", "1111" };
+                    if (temp != null && strArray[0].ToUpper() != "NOP")    //¸ù¾İstrArrayÊı×éµÄÔªËØÀ´ÅĞ¶Ï
+                    {                                                     //À´·­Òë³É»úÆ÷Âë
+                        switch (strArray[0].ToUpper())
+                        {
+                            case "ADD":
+                                MachineCode[0] = s2[1];
+                                break;
+                            case "SUB":
+                                MachineCode[0] = s2[2];
+                                break;
+                            case "MUL":
+                                MachineCode[0] = s2[3];
+                                break;
+                            case "INC":
+                                MachineCode[0] = s2[4];
+                                break;
+                            case "DEC":
+                                MachineCode[0] = s2[5];
+                                break;
+                            case "NEG":
+                                MachineCode[0] = s2[6];
+                                break;
+                            case "JMP":
+                                MachineCode[0] = s2[7];
+                                break;
+                            case "JC":
+                                MachineCode[0] = s2[8];
+                                break;
+                            case "MOV":
+                                MachineCode[0] = s2[9];
+                                break;
+                            case "LDI":
+                                MachineCode[0] = s2[10];
+                                break;
+                            case "LD":
+                                MachineCode[0] = s2[11];
+                                break;
+                            case "ST":
+                                MachineCode[0] = s2[12];
+                                break;
+                        }
+                        if (strArray[1].IndexOf('+') != -1)
+                        {
+                            if (strArray[1].IndexOf('@') != -1)
+                            {
+                                MachineCode[1] = " 011";
+                            }
+                            else
+                                MachineCode[1] = " 010";
+                        }
+                        if ((strArray[1].IndexOf('(') != -1 || strArray[1].IndexOf('£¨') != -1) && strArray[1].IndexOf('+') == -1)
+                            MachineCode[1] = " 001";
+                        if (strArray[1].IndexOf('X') != -1)
+                            MachineCode[1] = " 100";
+                        if (strArray[1].IndexOf('(') == -1 && strArray[1].IndexOf('£¨') == -1)
+                            MachineCode[1] = " 000";
+                        if (strArray[1].IndexOf("R0") != -1)     //·­Òë²Ù×÷Âë
+                        {
+                            MachineCode[2] = "000";
+                        }
+                        else if (strArray[1].IndexOf("R1") != -1)
+                        {
+                            MachineCode[2] = "001";
+                        }
+                        else if (strArray[1].IndexOf("R2") != -1)
+                        {
+                            MachineCode[2] = "010";
+                        }
+                        else if (strArray[1].IndexOf("R3") != -1)
+                        {
+                            MachineCode[2] = "011";
+                        }
+                        else if (strArray[1].IndexOf("R4") != -1)
+                        {
+                            MachineCode[2] = "100";
+                        }
+                        else if (strArray[1].IndexOf("R5") != -1)
+                        {
+                            MachineCode[2] = "101";
+                        }
+                        else if (strArray[1].IndexOf("R6") != -1)
+                        {
+                            MachineCode[2] = "110";
+                        }
+                        else if (strArray[1].IndexOf("R7") != -1)
+                        {
+                            MachineCode[2] = "111";
+                        }
 
-                    string machineCode = AssemToMachineCode(temp);
-
-
-                    listBoxMachineInst.Items.Add(machineCode);
-                    // æ›¿æ¢åŸæ¥çš„textBox_InstAddrå’ŒtextBox_InstValueçš„æ·»åŠ ä»£ç 
-                    string instAddr = string.Format("{0:X4}", (2 * i + 32));
-                    string instValue = machineCode.Replace(" ", "");
-                    listBoxInstMemory.Items.Add(instAddr + ":" + instValue);
+                        if (strArray.Length == 3)
+                        {              //strArray==3 ËµÃ÷¸ÃÌõÖ¸ÁîÎªË«²Ù×÷
+                            if (strArray[2].IndexOf("R0") != -1) //·­ÒëÔ´²Ù×÷Êı
+                            {
+                                MachineCode[3] = "000";
+                            }
+                            else if (strArray[2].IndexOf("R1") != -1)
+                            {
+                                MachineCode[3] = "001";
+                            }
+                            else if (strArray[2].IndexOf("R2") != -1)
+                            {
+                                MachineCode[3] = "010";
+                            }
+                            else if (strArray[2].IndexOf("R3") != -1)
+                            {
+                                MachineCode[3] = "011";
+                            }
+                            else if (strArray[2].IndexOf("R4") != -1)
+                            {
+                                MachineCode[3] = "100";
+                            }
+                            else if (strArray[2].IndexOf("R5") != -1)
+                            {
+                                MachineCode[3] = "101";
+                            }
+                            else if (strArray[2].IndexOf("R6") != -1)
+                            {
+                                MachineCode[3] = "110";
+                            }
+                            else if (strArray[2].IndexOf("R7") != -1)
+                            {
+                                MachineCode[3] = "111";
+                            }
+                        }
+                        if (strArray.Length == 3)     //strArray==3 ËµÃ÷¸ÃÌõÖ¸ÁîÎªË«²Ù×÷
+                        {                             //·­ÒëÔ´²Ù×÷ÊıµÄÑ°Ö··½Ê½
+                            if (strArray[2].IndexOf('+') != -1)
+                            {
+                                if (strArray[2].IndexOf('@') != -1)
+                                {
+                                    MachineCode[4] = " 011";
+                                }
+                                else
+                                    MachineCode[4] = " 010";
+                            }
+                            if ((strArray[2].IndexOf('(') != -1 || strArray[2].IndexOf('£¨') != -1) && strArray[2].IndexOf('+') == -1)
+                                MachineCode[4] = " 001";
+                            if (strArray[2].IndexOf('X') != -1)
+                                MachineCode[4] = " 100";
+                            if (strArray[2].IndexOf('(') == -1 && strArray[2].IndexOf('£¨') == -1)
+                                MachineCode[4] = " 000";
+                        }
+                        if (strArray[0].ToUpper() == "INC" || strArray[0].ToUpper() == "DEC"
+                            || strArray[0].ToUpper() == "NEG" || strArray[0].ToUpper() == "JMP"
+                            || strArray[0].ToUpper() == "LD" || strArray[0].ToUpper() == "LDI")
+                        {
+                            MachineCode[4] = " 000";
+                            MachineCode[3] = "000";
+                        }
+                        if (strArray[0].ToUpper() == "ST")
+                        {
+                            MachineCode[1] = " 000";
+                            MachineCode[2] = "000";
+                        }
+                        FinMacCode = MachineCode[0]/*²Ù×÷Âë*/ + MachineCode[4]/*Ô´²Ù×÷ÊıÑ°Ö··½Ê½*/ +
+                            MachineCode[3]/*Ô´²Ù×÷Êı*/ + MachineCode[1]/*Ä¿µÄ²Ù×÷ÊıÑ°Ö··½Ê½*/ + MachineCode[2]/*Ä¿µÄ²Ù×÷Êı*/;
+                        if (strArray[0].ToUpper() == "LDI")    //LDIºÍLDµÄ»úÆ÷ÂëÏÔÊ¾ÎªÌØÊâ¸ñÊ½
+                        {
+                            String LDI_NUM = Convert.ToString(Convert.ToInt32(strArray[2], 16), 2);
+                            int n = LDI_NUM.Length;
+                            int a = 0;
+                            if (LDI_NUM.Length < 8)
+                            {
+                                for (; a < 8 - n; a++)
+                                {
+                                    LDI_NUM = '0' + LDI_NUM;
+                                }
+                            }
+                            String[] ApartOfMacCode = MachineCode[2].Split(new char[] { ' ' });
+                            FinMacCode = MachineCode[0] + " 0" + MachineCode[2] + ' ' + LDI_NUM;
+                        }
+                        if (strArray[0].ToUpper() == "JC")    //LDIºÍLDµÄ»úÆ÷ÂëÏÔÊ¾ÎªÌØÊâ¸ñÊ½
+                        {
+                            String LDI_NUM = "";
+                            if (strArray[2] == "N")
+                            {
+                                LDI_NUM = " 000010";
+                            }
+                            if (strArray[2] == "Z")
+                            {
+                                LDI_NUM = " 000001";
+                            }
+                            FinMacCode = MachineCode[0]/*²Ù×÷Âë*/ + MachineCode[1]/*Ô´²Ù×÷ÊıÑ°Ö··½Ê½*/ +
+                            MachineCode[2]/*Ô´²Ù×÷Êı*/ + LDI_NUM;
+                        }
+                    }
+                    if (strArray[0].ToUpper() == "NOP")      //NOPµÄ»úÆ÷Âë
+                        FinMacCode = "0000 0000 0000 0000";
+                    listBoxMachineInst.Items.Add(FinMacCode);
+                    textBox_InstAddr.AppendText(string.Format("{0:X4}", (2 * i + 32)) + "\n");
+                    textBox_InstValue.AppendText(FinMacCode.Replace(" ", "") + "\n");
                 }
             }
-            // åœ¨æ–‡ä»¶å¯¼å…¥æˆåŠŸåå¯ç”¨æŒ‰é’®
-            if (listBoxAssemInst.Items.Count > 0)
-            {
-                btnAutoStart.Enabled = true;
-                btnOneStep.Enabled = true;
-                btnReset.Enabled = true;
-                btnQuickStart.Enabled = true;
-                btnClear.Enabled = true;
-            }
         }
-
-        //æ‰‹åŠ¨è¾“å…¥æŒ‡ä»¤
-        private void btnManualExe_Click(object sender, EventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(textBoxManualExe.Text))
-            {
-                MessageBox.Show("è¾“å…¥æŒ‡ä»¤ï¼");
-                return;
-            }
-
-            string assemblyInstruction = textBoxManualExe.Text;
-
-            // æ£€æŸ¥æŒ‡ä»¤æœ‰æ•ˆæ€§
-            if (!IsInstructionValid(assemblyInstruction))
-            {
-                MessageBox.Show($"éæ³•æŒ‡ä»¤: {assemblyInstruction}", "é”™è¯¯", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                textBoxManualExe.Clear();
-                return;
-            }
-            // MessageBox.Show(textBox_ShouDong.Text);
-            if (textBoxManualExe.Text == "")
-            {
-                MessageBox.Show("è¾“å…¥æŒ‡ä»¤ï¼");
-            }
-            else
-            {
-                FileStream fs2 = new FileStream("è¿è¡Œè¿‡ç¨‹.txt", FileMode.Append, FileAccess.Write);
-                StreamWriter sw1 = new StreamWriter(fs2);
-                sw1.WriteLine("æ‰‹åŠ¨è¾“å…¥æ±‡ç¼–æŒ‡ä»¤");
-                sw1.Close();
-                fs2.Close();
-
-                //string assemblyInstruction = textBoxManualExe.Text;
-                listBoxAssemInst.Items.Add(assemblyInstruction);
-
-                string machineCode = AssemToMachineCode(assemblyInstruction);
-
-                listBoxMachineInst.Items.Add(machineCode);
-
-                // æ›¿æ¢åŸæ¥çš„textBox_InstAddrå’ŒtextBox_InstValueçš„æ·»åŠ ä»£ç 
-                string instAddr = string.Format("{0:X4}", (2 * listBoxAssemInst.Items.Count + 32));
-                string instValue = machineCode.Replace(" ", "");
-                listBoxInstMemory.Items.Add(instAddr + ":" + instValue);
-
-                textBoxManualExe.Clear();
-
-            }
-            // åœ¨æ‰‹åŠ¨è¾“å…¥æˆåŠŸåå¯ç”¨æŒ‰é’®
-            if (listBoxAssemInst.Items.Count > 0)
-            {
-                btnAutoStart.Enabled = true;
-                btnOneStep.Enabled = true;
-                btnReset.Enabled = true;
-                btnQuickStart.Enabled = true;
-                btnClear.Enabled = true;
-            }
-        }
-
-        /*************å•æ­¥æ‰§è¡Œæ±‡ç¼–ä»£ç ****************/
-        //å•æ­¥æ‰§è¡ŒæŒ‰é’®
+        //µ¥²½Ö´ĞĞ°´Å¥
         int timeso = 0;
         int times = 0;
         int circle = 0;
         public float lz = 0;
-        private void btnOneStep_Click(object sender, EventArgs e)
+        private void lzbtn_danbu_Click(object sender, EventArgs e)
         {
             if (times <= listBoxAssemInst.Items.Count - 1)
             {
@@ -331,109 +1368,62 @@ namespace CPU_Emulator
                         times = a;
                         listBoxAssemInst.SelectedIndex = a;
                         listBoxMachineInst.SelectedIndex = a;
-                        listBoxInstMemory.SelectedIndex = a;
                     }
                     else
                     {
                         listBoxAssemInst.SelectedIndex = times;
                         listBoxMachineInst.SelectedIndex = times;
-                        listBoxInstMemory.SelectedIndex = times;
                     }
                 }
                 else
                 {
                     listBoxAssemInst.SelectedIndex = times;
                     listBoxMachineInst.SelectedIndex = times;
-                    listBoxInstMemory.SelectedIndex = times;
                 }
                 if (circle == 4) circle = 0;
                 listBoxInstCycle.SelectedIndex = circle;
             }
             if (listBoxInstCycle.SelectedIndex == 0)
             {
-                /*
-                PC += 2;        //FTå‘¨æœŸ PCè‡ªåŠ 
+                PC += 2;        //FTÖÜÆÚ PC×Ô¼Ó
                 textBox_PC.Text = string.Format("{0:X4}", PC);
                 textBox_BUS.Text = string.Format("{0:X4}", PC);
-                textBox_LT.Text = string.Format("{0:X4}", PC); // æ–°å¢ï¼šæ›´æ–°LTå¯„å­˜å™¨
                 textBox_MDR.Text = "0000";
                 textBox_MAR.Text = "0000";
-                */
-
-                // ä¿®æ”¹å:
-                int oldPC = PC; // ä¿å­˜å½“å‰PC
-                PC += 2;        // PCè‡ªå¢
-                textBox_PC.Text = string.Format("{0:X4}", PC);
-                HighlightControl(textBox_PC);
-                textBox_MAR.Text = string.Format("{0:X4}", oldPC); // MAR=æ—§PC
-                HighlightControl(textBox_MAR);
-                textBox_BUS.Text = string.Format("{0:X4}", oldPC); // BUS=æ—§PC
-                HighlightControl(textBox_BUS);
-                string highByte = MM[oldPC];
-                string lowByte = MM[oldPC + 1];
-                string instruction = highByte + lowByte;
-                textBox_MDR.Text = Convert.ToInt32(instruction, 2).ToString("X4");
-                HighlightControl(textBox_MDR);
-                textBox_IR.Text = instruction;
-                
-                textBox_LT.Text = string.Format("{0:X4}", PC); // LT=æ–°PC
-                HighlightControl(textBox_LT);
-                //
-
                 string temp = listBoxMachineInst.Items[times].ToString();
                 textBox_IR.Text = temp.Replace(" ", "");
-                HighlightControl(textBox_IR);
-                //æ–°å¢è¾“å‡ºä¿®æ”¹
-                // æ·»åŠ åœ°å€å‰ç¼€çš„æŒ‡ä»¤è¾“å‡º
-                FileStream fs = new FileStream("è¿è¡Œè¿‡ç¨‹.txt", FileMode.Append, FileAccess.Write);
-                StreamWriter sw = new StreamWriter(fs);
-                sw.WriteLine((PC - 2).ToString("X4") + " " + listBoxAssemInst.Items[times].ToString());
-                sw.Close();
-                fs.Close();
-                SaveData(0);  // æ³¨æ„ï¼šå®é™…ä¸ä¼šè¾“å‡ºå†…å®¹ï¼ˆåªå¤„ç†a=3ï¼‰
-                // æ›´æ–°LAå¯„å­˜å™¨ (CLEAR LA)
-                textBox_LA.Text = "0000";
-                HighlightControl(textBox_LA);
             }
             if (listBoxInstCycle.SelectedIndex == 0)
             {
                 string temp = listBoxMachineInst.Items[times].ToString();
-                // ä¿®æ”¹ï¼šä½¿ç”¨æ–‡æœ¬æ¡†æ›¿æ¢åˆ—è¡¨æ¡†
-                textBoxMicroInst.AppendText(FT_MicroInst(temp.Substring(0, 4)) + Environment.NewLine);
-                FileStream fs = new FileStream("è¿è¡Œè¿‡ç¨‹.txt", FileMode.Append, FileAccess.Write);
+                listBoxMicroInst.Items.Add(FTzq(temp.Substring(0, 4)));
+                FileStream fs = new FileStream("ÔËĞĞ¹ı³Ì.txt", FileMode.Append, FileAccess.Write);
                 StreamWriter sw = new StreamWriter(fs);
                 sw.WriteLine(listBoxAssemInst.Items[times].ToString());
                 sw.WriteLine(listBoxMachineInst.Items[times].ToString());
                 sw.Close();
                 fs.Close();
-                SaveData(0);
+                WriteDataWJ(0);
             }
             if (listBoxInstCycle.SelectedIndex == 1)
             {
                 TextBox[] textBoxes = new TextBox[] { textBox_R0, textBox_R1, textBox_R2, textBox_R3, textBox_R4, textBox_R5, textBox_R6, textBox_R7 };
                 string temp = listBoxMachineInst.Items[times].ToString();
-                /*string temp1 = temp.Substring(0, 4);
+                string temp1 = temp.Substring(0, 4);
                 string temp2 = temp.Substring(5, 3);
                 string temp3 = temp.Substring(8, 3);
                 string temp4 = temp.Substring(12, 3);
-                string temp5 = temp.Substring(15, 3);*/
-
-                string temp1 = temp.Substring(0, 4);
-                string temp2 = temp.Substring(12, 3);
-                string temp3 = temp.Substring(15, 3);
-                string temp4 = temp.Substring(5, 3);
-                string temp5 = temp.Substring(8, 3);
-
-                int num1 = 0;               //æºæ“ä½œæ•°å¯„å­˜å™¨ ç´¢å¼•å€¼ï¼Œæ–¹ä¾¿æ“ä½œæ•°ç»„
-                int num1_num = 0; //æºå¯„å­˜å™¨æ˜¾ç¤ºæ¡† 16è¿›åˆ¶æ•°å€¼çš„ 10è¿›åˆ¶è¡¨ç¤º
-                int num2 = 0;               //ç›®çš„æ“ä½œæ•°å¯„å­˜å™¨ ç´¢å¼•å€¼ï¼Œæ–¹ä¾¿æ“ä½œæ•°ç»„
-                int num2_num = 0; //ç›®çš„å¯„å­˜å™¨æ˜¾ç¤ºæ¡† 16è¿›åˆ¶æ•°å€¼çš„ 10è¿›åˆ¶è¡¨ç¤º
-                if (temp1 != "1110" && temp1 != "0000")
+                string temp5 = temp.Substring(15, 3);
+                int num1 = 0;               //Ô´²Ù×÷Êı¼Ä´æÆ÷ Ë÷ÒıÖµ£¬·½±ã²Ù×÷Êı×é
+                int num1_num = 0; //Ô´¼Ä´æÆ÷ÏÔÊ¾¿ò 16½øÖÆÊıÖµµÄ 10½øÖÆ±íÊ¾
+                int num2 = 0;               //Ä¿µÄ²Ù×÷Êı¼Ä´æÆ÷ Ë÷ÒıÖµ£¬·½±ã²Ù×÷Êı×é
+                int num2_num = 0; //Ä¿µÄ¼Ä´æÆ÷ÏÔÊ¾¿ò 16½øÖÆÊıÖµµÄ 10½øÖÆ±íÊ¾
+                if (temp1 != "1010" && temp1 != "0000")
                 {
-                    num1 = Convert.ToInt32(temp3, 2);               //æºæ“ä½œæ•°å¯„å­˜å™¨ ç´¢å¼•å€¼ï¼Œæ–¹ä¾¿æ“ä½œæ•°ç»„
-                    num1_num = Convert.ToInt32(textBoxes[num1].Text, 16); //æºå¯„å­˜å™¨æ˜¾ç¤ºæ¡† 16è¿›åˆ¶æ•°å€¼çš„ 10è¿›åˆ¶è¡¨ç¤º
-                    num2 = Convert.ToInt32(temp5, 2);               //ç›®çš„æ“ä½œæ•°å¯„å­˜å™¨ ç´¢å¼•å€¼ï¼Œæ–¹ä¾¿æ“ä½œæ•°ç»„
-                    num2_num = Convert.ToInt32(textBoxes[num2].Text, 16); //ç›®çš„å¯„å­˜å™¨æ˜¾ç¤ºæ¡† 16è¿›åˆ¶æ•°å€¼çš„ 10è¿›åˆ¶è¡¨ç¤º
+                    num1 = Convert.ToInt32(temp3, 2);               //Ô´²Ù×÷Êı¼Ä´æÆ÷ Ë÷ÒıÖµ£¬·½±ã²Ù×÷Êı×é
+                    num1_num = Convert.ToInt32(textBoxes[num1].Text, 16); //Ô´¼Ä´æÆ÷ÏÔÊ¾¿ò 16½øÖÆÊıÖµµÄ 10½øÖÆ±íÊ¾
+                    num2 = Convert.ToInt32(temp5, 2);               //Ä¿µÄ²Ù×÷Êı¼Ä´æÆ÷ Ë÷ÒıÖµ£¬·½±ã²Ù×÷Êı×é
+                    num2_num = Convert.ToInt32(textBoxes[num2].Text, 16); //Ä¿µÄ¼Ä´æÆ÷ÏÔÊ¾¿ò 16½øÖÆÊıÖµµÄ 10½øÖÆ±íÊ¾
                 }
                 if (temp1 == "0000")//nop
                 {
@@ -441,12 +1431,8 @@ namespace CPU_Emulator
                     textBox_BUS.Text = "0000";
                     textBox_MDR.Text = "0000";
                     textBox_MAR.Text = "0000";
-                    HighlightControl(textBox_SR);
-                    HighlightControl(textBox_BUS);
-                    HighlightControl(textBox_MDR);
-                    HighlightControl(textBox_MAR);
                 }
-                else if (temp1 == "0001" || temp1 == "0010" || temp1 == "0011" || temp1 == "1010" || temp1 == "1111")//add\sub\mul\mov\st\
+                else if (temp1 == "0001" || temp1 == "0010" || temp1 == "0011" || temp1 == "1001" || temp1 == "1100" || temp1 == "1000")//add\sub\mul\mov\st\jc
                 {
                     if (temp2 == "000")
                     {
@@ -454,12 +1440,6 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num1_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num1_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num1);
-                        UpdateLATemp(temp2);  // æ–°å¢
-                        HighlightControl(textBox_SR);
-                        HighlightControl(textBox_BUS);
-                        HighlightControl(textBox_MDR);
-                        HighlightControl(textBox_MAR);
-
                     }
                     else if (temp2 == "001" || temp2 == "010")  //ST (R)//ST (R)+
                     {
@@ -471,11 +1451,6 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num1_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num1_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
-                        UpdateLATemp(temp2);  // æ–°å¢
-                        HighlightControl(textBox_SR);
-                        HighlightControl(textBox_BUS);
-                        HighlightControl(textBox_MDR);
-                        HighlightControl(textBox_MAR);
                     }
                     else if (temp2 == "011")   //ST @(R)+
                     {
@@ -488,30 +1463,10 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num1_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num1_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
-                        HighlightControl(textBox_SR);
-                        HighlightControl(textBox_BUS);
-                        HighlightControl(textBox_MDR);
-                        HighlightControl(textBox_MAR);
-                        UpdateLATemp(temp2);  // æ–°å¢
-
                     }
-                    // åœ¨æ¯ç§å¯»å€æ–¹å¼è®¾ç½®BUSåæ·»åŠ ï¼š
-                    if (temp2 == "001" || temp2 == "100")
-                    {
-                        textBox_LA.Text = textBox_BUS.Text; // æ›´æ–°LA
-                        HighlightControl(textBox_LA);
-
-                    }
-                    if (temp2 == "011")
-                    {
-                        textBox_TEMP.Text = textBox_BUS.Text; // æ›´æ–°TEMP
-                        HighlightControl(textBox_TEMP);
-
-                    }
-                    // ä¿®æ”¹ï¼šä½¿ç”¨æ–‡æœ¬æ¡†æ›¿æ¢åˆ—è¡¨æ¡†
-                    textBoxMicroInst.AppendText(ST_MicroInst(temp2, temp3) + Environment.NewLine);
+                    listBoxMicroInst.Items.Add(STzq(temp2, temp3));
                 }
-                else if (temp1 == "1000")//jc
+                else if (temp1 == "0100" || temp1 == "0101" || temp1 == "0110" || temp1 == "0111")//inc\dec\neg\jmp
                 {
                     if (temp4 == "000")
                     {
@@ -519,11 +1474,6 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num2);
-                        HighlightControl(textBox_SR);
-                        HighlightControl(textBox_BUS);
-                        HighlightControl(textBox_MDR);
-                        HighlightControl(textBox_MAR);
-                        UpdateLATemp(temp4);  // æ–°å¢
                     }
                     else if (temp4 == "001" || temp4 == "010")  //ST (R)//ST (R)+
                     {
@@ -535,11 +1485,6 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
-                        HighlightControl(textBox_SR);
-                        HighlightControl(textBox_BUS);
-                        HighlightControl(textBox_MDR);
-                        HighlightControl(textBox_MAR);
-                        UpdateLATemp(temp4);  // æ–°å¢
                     }
                     else if (temp4 == "011")   //ST @(R)+
                     {
@@ -552,168 +1497,48 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
-                        HighlightControl(textBox_SR);
-                        HighlightControl(textBox_BUS);
-                        HighlightControl(textBox_MDR);
-                        HighlightControl(textBox_MAR);
-                        UpdateLATemp(temp4);  // æ–°å¢
                     }
-                    // ä¿®æ”¹ï¼šä½¿ç”¨æ–‡æœ¬æ¡†æ›¿æ¢åˆ—è¡¨æ¡†
-                    textBoxMicroInst.AppendText(ST_MicroInst(temp4, temp5) + Environment.NewLine);
+                    listBoxMicroInst.Items.Add(STzq(temp4, temp5));
                 }
-                else if (temp1 == "0100" || temp1 == "0101" || temp1 == "0110" )//inc\dec\neg\
+                else if (temp1 == "1010")//ldi
                 {
-                    if (temp4 == "000")
-                    {
-                        textBox_SR.Text = String.Format("{0:X4}", num2_num);
-                        textBox_BUS.Text = String.Format("{0:X4}", num2_num);
-                        textBox_MDR.Text = String.Format("{0:X4}", num2_num);
-                        textBox_MAR.Text = String.Format("{0:X4}", num2);
-                        HighlightControl(textBox_SR);
-                        HighlightControl(textBox_BUS);
-                        HighlightControl(textBox_MDR);
-                        HighlightControl(textBox_MAR);
-                        UpdateLATemp(temp2);  // æ–°å¢
-                    }
-                    else if (temp4 == "001" || temp4 == "010")  //ST (R)//ST (R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        textBox_SR.Text = String.Format("{0:X4}", num2_num);
-                        textBox_BUS.Text = String.Format("{0:X4}", num2_num);
-                        textBox_MDR.Text = String.Format("{0:X4}", num2_num);
-                        textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
-                        HighlightControl(textBox_SR);
-                        HighlightControl(textBox_BUS);
-                        HighlightControl(textBox_MDR);
-                        HighlightControl(textBox_MAR);
-                        UpdateLATemp(temp2);  // æ–°å¢
-                    }
-                    else if (temp4 == "011")   //ST @(R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        adr_dec = Convert.ToInt32(MM[adr_dec], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        textBox_SR.Text = String.Format("{0:X4}", num2_num);
-                        textBox_BUS.Text = String.Format("{0:X4}", num2_num);
-                        textBox_MDR.Text = String.Format("{0:X4}", num2_num);
-                        textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
-                        HighlightControl(textBox_SR);
-                        HighlightControl(textBox_BUS);
-                        HighlightControl(textBox_MDR);
-                        HighlightControl(textBox_MAR);
-                        UpdateLATemp(temp2);  // æ–°å¢
-                    }
-                    // ä¿®æ”¹ï¼šä½¿ç”¨æ–‡æœ¬æ¡†æ›¿æ¢åˆ—è¡¨æ¡†
-                    textBoxMicroInst.AppendText(ST_MicroInst(temp4, temp5) + Environment.NewLine);
-                }
-                else if (temp1 == "0111")//JMP
-                {
-                    if (temp2 == "000")
-                    {
-                        textBox_SR.Text = String.Format("{0:X4}", num2_num);
-                        textBox_BUS.Text = String.Format("{0:X4}", num2_num);
-                        textBox_MDR.Text = String.Format("{0:X4}", num2_num);
-                        textBox_MAR.Text = String.Format("{0:X4}", num2);
-                        HighlightControl(textBox_SR);
-                        HighlightControl(textBox_BUS);
-                        HighlightControl(textBox_MDR);
-                        HighlightControl(textBox_MAR);
-                        UpdateLATemp(temp2);  // æ–°å¢
-                    }
-                    // ä¿®æ”¹ï¼šä½¿ç”¨æ–‡æœ¬æ¡†æ›¿æ¢åˆ—è¡¨æ¡†
-                    textBoxMicroInst.AppendText(ST_MicroInst(temp2, temp3) + Environment.NewLine);
-                }
-                else if (temp1 == "1110")//ldi
-                {
-                    string a = temp.Substring(5, 8);
+                    string a = temp.Substring(10, 8);
                     textBox_SR.Text = string.Format("{0:X4}", Convert.ToInt32(a, 2));
                     textBox_BUS.Text = string.Format("{0:X4}", Convert.ToInt32(a, 2));
                     textBox_MDR.Text = string.Format("{0:X4}", Convert.ToInt32(a, 2));
                     textBox_MAR.Text = "0000";
-                    HighlightControl(textBox_SR);
-                    HighlightControl(textBox_BUS);
-                    HighlightControl(textBox_MDR);
-                    HighlightControl(textBox_MAR);
-                    // ä¿®æ”¹ï¼šä½¿ç”¨æ–‡æœ¬æ¡†æ›¿æ¢åˆ—è¡¨æ¡†
-                    textBoxMicroInst.AppendText("ST:\r\nRs->BUS,BUS->SR\r\n" + Environment.NewLine);
-                    textBox_LA.Text = textBox_BUS.Text;  // æ–°å¢
-                    UpdateLATemp(temp2);  // æ–°å¢
+                    listBoxMicroInst.Items.Add("Rs->BUS,BUS->SR");
                 }
-                else if (temp1 == "1001")//ld
+                else if (temp1 == "1011")//ld
                 {
-                    int adr = Convert.ToInt32(MM[7], 2);   //æŠŠKKKKKKKKè½¬æˆ10è¿›åˆ¶â†’adr
+                    int adr = Convert.ToInt32(MM[7], 2);   //°ÑKKKKKKKK×ª³É10½øÖÆ¡úadr
                     textBox_SR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_BUS.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_MDR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_MAR.Text = String.Format("{0:X4}", adr);
-                    HighlightControl(textBox_SR);
-                    HighlightControl(textBox_BUS);
-                    HighlightControl(textBox_MDR);
-                    HighlightControl(textBox_MAR);
-                    // ä¿®æ”¹ï¼šä½¿ç”¨æ–‡æœ¬æ¡†æ›¿æ¢åˆ—è¡¨æ¡†
-                    textBoxMicroInst.AppendText(ST_MicroInst("000", "111") + Environment.NewLine);
-                    UpdateLATemp(temp2);  // æ–°å¢
+                    listBoxMicroInst.Items.Add(STzq("000", "111"));
                 }
-                SaveData(1);
-                // æ›´æ–°TEMPå¯„å­˜å™¨ï¼ˆå¦‚æœæœ‰BUS->TEMPæ“ä½œï¼‰
-                if (temp1 == "0111" || temp1 == "1000") // JMPæˆ–JCæŒ‡ä»¤
-                {
-                    textBox_TEMP.Text = textBox_BUS.Text;
-                    HighlightControl(textBox_TEMP);
-
-                }
-                if (temp2 == "001" || temp2 == "010" || temp2 == "100")
-                {
-                    textBox_LA.Text = textBox_BUS.Text; // æ›´æ–°LA
-                    HighlightControl(textBox_LA);
-
-                }
-                if (temp2 == "011")
-                {
-                    textBox_TEMP.Text = textBox_BUS.Text; // æ›´æ–°TEMP
-                    HighlightControl(textBox_TEMP);
-
-                }
-                // åœ¨è‡ªå¢æ“ä½œåæ·»åŠ LTæ›´æ–°
-                if (temp2 == "010" || temp2 == "011")
-                {
-                    textBox_LT.Text = textBoxes[num1].Text; // è‡ªå¢åçš„å€¼->LT
-                    HighlightControl(textBox_LT);
-
-                }
+                WriteDataWJ(1);
             }
             if (listBoxInstCycle.SelectedIndex == 2)
             {
                 TextBox[] textBoxes = new TextBox[] { textBox_R0, textBox_R1, textBox_R2, textBox_R3, textBox_R4, textBox_R5, textBox_R6, textBox_R7 };
                 string temp = listBoxMachineInst.Items[times].ToString();
-
-                /*string temp1 = temp.Substring(0, 4);
+                string temp1 = temp.Substring(0, 4);
                 string temp2 = temp.Substring(5, 3);
                 string temp3 = temp.Substring(8, 3);
                 string temp4 = temp.Substring(12, 3);
-                string temp5 = temp.Substring(15, 3);*/
-
-                string temp1 = temp.Substring(0, 4);
-                string temp2 = temp.Substring(12, 3);
-                string temp3 = temp.Substring(15, 3);
-                string temp4 = temp.Substring(5, 3);
-                string temp5 = temp.Substring(8, 3);
-
-                int num1 = 0;               //æºæ“ä½œæ•°å¯„å­˜å™¨ ç´¢å¼•å€¼ï¼Œæ–¹ä¾¿æ“ä½œæ•°ç»„
-                int num1_num = 0; //æºå¯„å­˜å™¨æ˜¾ç¤ºæ¡† 16è¿›åˆ¶æ•°å€¼çš„ 10è¿›åˆ¶è¡¨ç¤º
-                int num2 = 0;               //ç›®çš„æ“ä½œæ•°å¯„å­˜å™¨ ç´¢å¼•å€¼ï¼Œæ–¹ä¾¿æ“ä½œæ•°ç»„
-                int num2_num = 0; //ç›®çš„å¯„å­˜å™¨æ˜¾ç¤ºæ¡† 16è¿›åˆ¶æ•°å€¼çš„ 10è¿›åˆ¶è¡¨ç¤º
-                if (temp1 != "1110" && temp1 != "0000")
+                string temp5 = temp.Substring(15, 3);
+                int num1 = 0;               //Ô´²Ù×÷Êı¼Ä´æÆ÷ Ë÷ÒıÖµ£¬·½±ã²Ù×÷Êı×é
+                int num1_num = 0; //Ô´¼Ä´æÆ÷ÏÔÊ¾¿ò 16½øÖÆÊıÖµµÄ 10½øÖÆ±íÊ¾
+                int num2 = 0;               //Ä¿µÄ²Ù×÷Êı¼Ä´æÆ÷ Ë÷ÒıÖµ£¬·½±ã²Ù×÷Êı×é
+                int num2_num = 0; //Ä¿µÄ¼Ä´æÆ÷ÏÔÊ¾¿ò 16½øÖÆÊıÖµµÄ 10½øÖÆ±íÊ¾
+                if (temp1 != "1010" && temp1 != "0000")
                 {
-                    num1 = Convert.ToInt32(temp3, 2);               //æºæ“ä½œæ•°å¯„å­˜å™¨ ç´¢å¼•å€¼ï¼Œæ–¹ä¾¿æ“ä½œæ•°ç»„
-                    num1_num = Convert.ToInt32(textBoxes[num1].Text, 16); //æºå¯„å­˜å™¨æ˜¾ç¤ºæ¡† 16è¿›åˆ¶æ•°å€¼çš„ 10è¿›åˆ¶è¡¨ç¤º
-                    num2 = Convert.ToInt32(temp5, 2);               //ç›®çš„æ“ä½œæ•°å¯„å­˜å™¨ ç´¢å¼•å€¼ï¼Œæ–¹ä¾¿æ“ä½œæ•°ç»„
-                    num2_num = Convert.ToInt32(textBoxes[num2].Text, 16); //ç›®çš„å¯„å­˜å™¨æ˜¾ç¤ºæ¡† 16è¿›åˆ¶æ•°å€¼çš„ 10è¿›åˆ¶è¡¨ç¤º
+                    num1 = Convert.ToInt32(temp3, 2);               //Ô´²Ù×÷Êı¼Ä´æÆ÷ Ë÷ÒıÖµ£¬·½±ã²Ù×÷Êı×é
+                    num1_num = Convert.ToInt32(textBoxes[num1].Text, 16); //Ô´¼Ä´æÆ÷ÏÔÊ¾¿ò 16½øÖÆÊıÖµµÄ 10½øÖÆ±íÊ¾
+                    num2 = Convert.ToInt32(temp5, 2);               //Ä¿µÄ²Ù×÷Êı¼Ä´æÆ÷ Ë÷ÒıÖµ£¬·½±ã²Ù×÷Êı×é
+                    num2_num = Convert.ToInt32(textBoxes[num2].Text, 16); //Ä¿µÄ¼Ä´æÆ÷ÏÔÊ¾¿ò 16½øÖÆÊıÖµµÄ 10½øÖÆ±íÊ¾
                 }
                 if (temp1 == "0000" || temp1 == "1000" || temp1 == "0100" || temp1 == "0101" || temp1 == "0110" || temp1 == "0111")//nop\jc\inc\dec\neg\jmp
                 {
@@ -721,13 +1546,8 @@ namespace CPU_Emulator
                     textBox_BUS.Text = "0000";
                     textBox_MDR.Text = "0000";
                     textBox_MAR.Text = "0000";
-                    HighlightControl(textBox_DR);
-                    HighlightControl(textBox_BUS);
-                    HighlightControl(textBox_MDR);
-                    HighlightControl(textBox_MAR);
-                    UpdateLATemp(temp2);  // æ–°å¢
                 }
-                else if (temp1 == "0001" || temp1 == "0010" || temp1 == "0011" || temp1 == "1010" || temp1 == "1001")//add\sub\mul\mov\ld
+                else if (temp1 == "0001" || temp1 == "0010" || temp1 == "0011" || temp1 == "1001" || temp1 == "1011")//add\sub\mul\mov\ld
                 {
                     if (temp4 == "000")
                     {
@@ -735,12 +1555,6 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", num2);
-                        HighlightControl(textBox_DR);
-                        HighlightControl(textBox_BUS);
-                        HighlightControl(textBox_MDR);
-                        HighlightControl(textBox_MAR);
-
-                        UpdateLATemp(temp2);  // æ–°å¢
                     }
                     else if (temp4 == "001" || temp4 == "010")  //ST (R)//ST (R)+
                     {
@@ -752,11 +1566,6 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
-                        HighlightControl(textBox_DR);
-                        HighlightControl(textBox_BUS);
-                        HighlightControl(textBox_MDR);
-                        HighlightControl(textBox_MAR);
-                        UpdateLATemp(temp2);  // æ–°å¢
                     }
                     else if (temp4 == "011")   //ST @(R)+
                     {
@@ -769,33 +1578,10 @@ namespace CPU_Emulator
                         textBox_BUS.Text = String.Format("{0:X4}", num2_num);
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
-                        HighlightControl(textBox_DR);
-                        HighlightControl(textBox_BUS);
-                        HighlightControl(textBox_MDR);
-                        HighlightControl(textBox_MAR);
-                        UpdateLATemp(temp2);  // æ–°å¢
                     }
-                    // ä¿®æ”¹ï¼šä½¿ç”¨æ–‡æœ¬æ¡†æ›¿æ¢åˆ—è¡¨æ¡†
-                    textBoxMicroInst.AppendText(DT_MicroInst(temp4, temp5) + Environment.NewLine);
+                    listBoxMicroInst.Items.Add(DTzq(temp4, temp5));
                 }
-                else if (temp1 == "1001")//ld
-                {
-                   // if (temp2 == "000")
-                    //{
-                        textBox_DR.Text = String.Format("{0:X4}", num2_num);
-                        textBox_BUS.Text = String.Format("{0:X4}", num2_num);
-                        textBox_MDR.Text = String.Format("{0:X4}", num2_num);
-                        textBox_MAR.Text = String.Format("{0:X4}", num2);
-                    HighlightControl(textBox_DR);
-                    HighlightControl(textBox_BUS);
-                    HighlightControl(textBox_MDR);
-                    HighlightControl(textBox_MAR);
-                    // }
-                    // ä¿®æ”¹ï¼šä½¿ç”¨æ–‡æœ¬æ¡†æ›¿æ¢åˆ—è¡¨æ¡†
-                    textBoxMicroInst.AppendText(DT_MicroInst(temp4, temp3) + Environment.NewLine);
-                    UpdateLATemp(temp2);  // æ–°å¢
-                }
-                else if (temp1 == "1110")//ldi
+                else if (temp1 == "1010")//ldi
                 {
                     string a = temp.Substring(6, 3);
                     num2 = Convert.ToInt32(a, 2);
@@ -804,63 +1590,23 @@ namespace CPU_Emulator
                     textBox_BUS.Text = string.Format("{0:X4}", num2_num);
                     textBox_MDR.Text = string.Format("{0:X4}", num2_num);
                     textBox_MAR.Text = String.Format("{0:X4}", num2);
-                    HighlightControl(textBox_DR);
-                    HighlightControl(textBox_BUS);
-                    HighlightControl(textBox_MDR);
-                    HighlightControl(textBox_MAR);
-                    // ä¿®æ”¹ï¼šä½¿ç”¨æ–‡æœ¬æ¡†æ›¿æ¢åˆ—è¡¨æ¡†
-                    textBoxMicroInst.AppendText("DT:\r\nRd->BUS,BUS->LA\r\n" + Environment.NewLine);
-                    UpdateLATemp(temp2);  // æ–°å¢
+                    listBoxMicroInst.Items.Add("Rd->BUS,BUS->LA");
                 }
-                else if (temp1 == "1111")//st
+                else if (temp1 == "1100")//st
                 {
-                    int adr = Convert.ToInt32(MM[7], 2);   //æŠŠKKKKKKKKè½¬æˆ10è¿›åˆ¶â†’adr
+                    int adr = Convert.ToInt32(MM[7], 2);   //°ÑKKKKKKKK×ª³É10½øÖÆ¡úadr
                     textBox_DR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_BUS.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_MDR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_MAR.Text = String.Format("{0:X4}", adr);
-                    HighlightControl(textBox_DR);
-                    HighlightControl(textBox_BUS);
-                    HighlightControl(textBox_MDR);
-                    HighlightControl(textBox_MAR);
-                    // ä¿®æ”¹ï¼šä½¿ç”¨æ–‡æœ¬æ¡†æ›¿æ¢åˆ—è¡¨æ¡†
-                    textBoxMicroInst.AppendText(DT_MicroInst("000", "111") + Environment.NewLine);
-                    UpdateLATemp(temp2);  // æ–°å¢
+                    listBoxMicroInst.Items.Add(DTzq("000", "111"));
                 }
-                SaveData(2);
-                // åœ¨DTå‘¨æœŸï¼ˆSelectedIndex == 2ï¼‰ä¸­æ·»åŠ ï¼š
-                if (temp4 == "001" || temp4 == "010" || temp4 == "100")
-                {
-                    textBox_LA.Text = textBox_BUS.Text; // æ›´æ–°LA
-                    HighlightControl(textBox_LA);
-
-                }
-                if (temp4 == "011")
-                {
-                    textBox_TEMP.Text = textBox_BUS.Text; // æ›´æ–°TEMP
-                    HighlightControl(textBox_TEMP);
-
-                }
-                // åœ¨è‡ªå¢æ“ä½œåæ·»åŠ LTæ›´æ–°
-                if (temp4 == "010" || temp4 == "011")
-                {
-                    textBox_LT.Text = textBoxes[num2].Text; // è‡ªå¢åçš„å€¼->LT
-                    HighlightControl(textBox_LT);
-
-                }
-                // åœ¨è·³è½¬æŒ‡ä»¤åæ·»åŠ TEMPæ›´æ–°
-                if (temp1 == "0111" || temp1 == "1000")
-                {
-                    textBox_TEMP.Text = textBox_BUS.Text; // ç›®æ ‡åœ°å€->TEMP
-                    HighlightControl(textBox_TEMP);
-                }
+                WriteDataWJ(2);
             }
             if (listBoxInstCycle.SelectedIndex == 3)
             {
                 textBox_MDR.Text = "0000";
                 textBox_MAR.Text = "0000";
-                HighlightControl(textBox_MDR);
-                HighlightControl(textBox_MAR);
                 if (times <= listBoxAssemInst.Items.Count - 1)
                 {
                     string temp = listBoxMachineInst.Items[times].ToString();
@@ -869,37 +1615,27 @@ namespace CPU_Emulator
                     string temp3 = temp.Substring(8, 3);
                     string temp4 = temp.Substring(12, 3);
                     string temp5 = temp.Substring(15, 3);
-                    if (temp1 == "1110" || temp1 == "0111")//ldi\jmp\
-                    {
-                        // ä¿®æ”¹ï¼šä½¿ç”¨æ–‡æœ¬æ¡†æ›¿æ¢åˆ—è¡¨æ¡†
-                        textBoxMicroInst.AppendText(ET_MicroInst(temp1, temp5) + Environment.NewLine);
-                    }
-                    else
-                    {
-                        // ä¿®æ”¹ï¼šä½¿ç”¨æ–‡æœ¬æ¡†æ›¿æ¢åˆ—è¡¨æ¡†
-                        textBoxMicroInst.AppendText(ET_MicroInst(temp1, temp3) + Environment.NewLine);
-                    }
-                        
+                    listBoxMicroInst.Items.Add(ETzq(temp1, temp5));
                 }
             }
             if (circle == 3)
             {
                 if (listBoxAssemInst.SelectedIndex <= listBoxAssemInst.Items.Count - 1)
                 {
-                    Operation(times);//è¿ç®—æ–¹æ³•
+                    operation(times);//ÔËËã·½·¨
                     timeso = times;
                     times++;
-                    SaveData(3);
+                    WriteDataWJ(3);
                 }
                 if (listBoxAssemInst.SelectedIndex == listBoxAssemInst.Items.Count - 1)
                 {
-                    lzlabel_finish.Text = "å·²æ‰§è¡Œå®Œæ¯•ï¼";
+                    lzlabel_finish.Text = "ÒÑÖ´ĞĞÍê±Ï£¡";
                     lzlabel_finish.ForeColor = Color.Transparent;
-                    MessageBox.Show("å·²æ‰§è¡Œå®Œæ¯•ï¼");
+                    MessageBox.Show("ÒÑÖ´ĞĞÍê±Ï£¡");
                     lzlabel_finish.ForeColor = Color.Transparent;
-                    FileStream fs = new FileStream("è¿è¡Œè¿‡ç¨‹.txt", FileMode.Append, FileAccess.Write);
+                    FileStream fs = new FileStream("ÔËĞĞ¹ı³Ì.txt", FileMode.Append, FileAccess.Write);
                     StreamWriter sw = new StreamWriter(fs);
-                    sw.WriteLine("æ±‡ç¼–æŒ‡ä»¤å·²æ‰§è¡Œå®Œæ¯•ï¼");
+                    sw.WriteLine("»ã±àÖ¸ÁîÒÑÖ´ĞĞÍê±Ï£¡");
                     sw.Close();
                     fs.Close();
                 }
@@ -910,42 +1646,36 @@ namespace CPU_Emulator
             }
             circle += 1;
         }
-        //å¼€å§‹æ‰§è¡ŒæŒ‰é’®
-        private void btnAutoStart_Click(object sender, EventArgs e)
+        //¿ªÊ¼Ö´ĞĞ°´Å¥
+        private void lzbtn_start_Click(object sender, EventArgs e)
         {
-            FileStream fs2 = new FileStream("è¿è¡Œè¿‡ç¨‹.txt", FileMode.Append, FileAccess.Write);
+            FileStream fs2 = new FileStream("ÔËĞĞ¹ı³Ì.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
-            sw1.WriteLine("å¼€å§‹æ‰§è¡Œæ±‡ç¼–æŒ‡ä»¤");
+            sw1.WriteLine("¿ªÊ¼Ö´ĞĞ»ã±àÖ¸Áî");
             sw1.Close();
             fs2.Close();
-
-            // å¯åŠ¨å®šæ—¶å™¨
-            if (!isAutoExecuting)
+            lzbtn_danbu_Click(this, e);
+            while (lzlabel_finish.Text != "ÒÑÖ´ĞĞÍê±Ï£¡")
             {
-                isAutoExecuting = true;
-                autoTimer.Start();
+                lzbtn_danbu_Click(this, e);
             }
         }
 
-        //é‡ç½®
-        private void btnReset_Click(object sender, EventArgs e)
+        //ÖØÖÃ
+        private void lzbtn_clear_Click(object sender, EventArgs e)
         {
-            // åœæ­¢å®šæ—¶å™¨
-            autoTimer.Stop();
-            isAutoExecuting = false;
-            FileStream fs2 = new FileStream("è¿è¡Œè¿‡ç¨‹.txt", FileMode.Append, FileAccess.Write);
+            FileStream fs2 = new FileStream("ÔËĞĞ¹ı³Ì.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
-            sw1.WriteLine("å¤ä½æˆåŠŸ");
+            sw1.WriteLine("¸´Î»³É¹¦");
             sw1.Close();
             fs2.Close();
             ResetData();
             lzlabel_finish.Text = " ";
         }
 
-        //ä¿å­˜æ–‡ä»¶
-        /*public void SaveData(int a)
+        public void WriteDataWJ(int a)
         {
-            FileStream fs2 = new FileStream("è¿è¡Œè¿‡ç¨‹.txt", FileMode.Append, FileAccess.Write);
+            FileStream fs2 = new FileStream("ÔËĞĞ¹ı³Ì.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
             if (a == 0)
             {
@@ -993,51 +1723,22 @@ namespace CPU_Emulator
             }
             sw1.Close();
             fs2.Close();
-        }*/
-
-        // ä¿®æ”¹SaveDataæ–¹æ³•ï¼Œåªä¿ç•™ETé˜¶æ®µçš„å¯„å­˜å™¨çŠ¶æ€è¾“å‡º
-        public void SaveData(int a)
-        {
-            if (a != 3) return;  // åªåœ¨ETé˜¶æ®µè¾“å‡º
-
-            FileStream fs2 = new FileStream("è¿è¡Œè¿‡ç¨‹.txt", FileMode.Append, FileAccess.Write);
-            StreamWriter sw1 = new StreamWriter(fs2);
-
-            // è¾“å‡ºå¯„å­˜å™¨çŠ¶æ€ï¼ˆ4ä½åå…­è¿›åˆ¶æ ¼å¼ï¼‰
-            sw1.Write("R0:{0}  R1:{1}  R2:{2}  R3:{3}  ",
-                textBox_R0.Text.PadLeft(4, '0'),
-                textBox_R1.Text.PadLeft(4, '0'),
-                textBox_R2.Text.PadLeft(4, '0'),
-                textBox_R3.Text.PadLeft(4, '0'));
-
-            sw1.Write("R4:{0}  R5:{1}  R6:{2}  R7:{3}",
-                textBox_R4.Text.PadLeft(4, '0'),
-                textBox_R5.Text.PadLeft(4, '0'),
-                textBox_R6.Text.PadLeft(4, '0'),
-                textBox_R7.Text.PadLeft(4, '0'));
-
-            sw1.WriteLine();
-            sw1.WriteLine();
-            sw1.Close();
-            fs2.Close();
         }
-
-        //FT
-        public String FT_MicroInst(string str1)
+        public String FTzq(string str1)
         {
-            string FT = "FT:\r\nPC->BUS,BUS->MAR,READ,CLEAR LA,1->C0,ADD,ALU->LT\r\n" + "LT->BUS,BUS->PC,WAIT\r\n" + "MDR->BUS,BUS->IR\r\n" + "n1->ST\r\n";
-            if (str1 == "0000" || str1 == "1010" || str1 == "1001" || str1 == "0111" || str1 == "1000")
+            string FT = "PC->BUS,BUS->MAR,READ,CLEAR LA,1->C0,ADD,ALU->LT\r\n" + "LT->BUS,BUS->PC,WAIT\r\n" + "MDR->BUS,BUS->IR\r\n" + "n1->ST\r\n";
+            if (str1 == "0000" || str1 == "1001" || str1 == "1011" || str1 == "0111" || str1 == "1000")
                 FT = FT.Replace("1->ST", "1->ET");
             if (str1 == "0100" || str1 == "0110" || str1 == "0101")
                 FT = FT.Replace("1->ST", "1->DT");
             return FT;
         }
-        public String ST_MicroInst(string str2, string str3)//ST
+        public String STzq(string str2, string str3)//ST
         {
             string ST = "";
             if (str2 == "000")
             {
-                ST = "R0â†’BUS,BUSâ†’SR,n1â†’DT\r\n";
+                ST = "R0¡úBUS,BUS¡úSR,n1¡úDT\r\n";
                 if (str3 == "001")
                     ST = ST.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1055,7 +1756,7 @@ namespace CPU_Emulator
             }
             if (str2 == "001")
             {
-                ST = "R0â†’BUS,BUSâ†’MAR,READ,WAIT,MDRâ†’BUS,BUSâ†’LA,1â†’DT\r\n";
+                ST = "R0¡úBUS,BUS¡úMAR,READ,WAIT,MDR¡úBUS,BUS¡úLA,1¡úDT\r\n";
                 if (str3 == "001")
                     ST = ST.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1073,7 +1774,7 @@ namespace CPU_Emulator
             }
             if (str2 == "010")
             {
-                ST = "R0â†’BUS,BUSâ†’MAR,READ,CLEALA,1â†’C0,ADD,ALUâ†’LT,LTâ†’BUS,BUSâ†’R0,WAIT,MDRâ†’BUS,BUSâ†’SR,1â†’DT\r\n";
+                ST = "R0¡úBUS,BUS¡úMAR,READ,CLEALA,1¡úC0,ADD,ALU¡úLT,LT¡úBUS,BUS¡úR0,WAIT,MDR¡úBUS,BUS¡úSR,1¡úDT\r\n";
                 if (str3 == "001")
                     ST = ST.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1091,8 +1792,8 @@ namespace CPU_Emulator
             }
             if (str2 == "011")
             {
-                ST = "R0â†’BUS,BUSâ†’MAR,READ,CLEARLA,1â†’C0,ADD,ALUâ†’LT,LTâ†’BUS,BUSâ†’R0,WAIT,MDRâ†’BUS,BUSâ†’TEMP,1â†’ST,";
-                ST += "TEMPâ†’BUS,BUSâ†’MAR,READ,WAIT,MDRâ†’BUS,BUSâ†’DR,1â†’DT\r\n";
+                ST = "R0¡úBUS,BUS¡úMAR,READ,CLEARLA,1¡úC0,ADD,ALU¡úLT,LT¡úBUS,BUS¡úR0,WAIT,MDR¡úBUS,BUS¡úTEMP,1¡úST,";
+                ST += "TEMP¡úBUS,BUS¡úMAR,READ,WAIT,MDR¡úBUS,BUS¡úDR,1¡úDT\r\n";
                 if (str3 == "001")
                     ST = ST.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1110,8 +1811,8 @@ namespace CPU_Emulator
             }
             if (str2 == "100")
             {
-                ST = "PCâ†’BUS,BUSâ†’MAR,READ,CLEARLA,1â†’C0,ADD,ALUâ†’LT,LTâ†’BUS,BUSâ†’PC,WAIT,MDRâ†’BUS,BUSâ†’LA,1â†’ST,";
-                ST += "R1â†’BUS,ADD,ALUâ†’LT,LTâ†’BUS,BUSâ†’MAR,READ,WAIT,MDRâ†’BUS,BUSâ†’LA,1â†’DT\r\n";
+                ST = "PC¡úBUS,BUS¡úMAR,READ,CLEARLA,1¡úC0,ADD,ALU¡úLT,LT¡úBUS,BUS¡úPC,WAIT,MDR¡úBUS,BUS¡úLA,1¡úST,";
+                ST += "R1¡úBUS,ADD,ALU¡úLT,LT¡úBUS,BUS¡úMAR,READ,WAIT,MDR¡úBUS,BUS¡úLA,1¡úDT\r\n";
                 if (str3 == "001")
                     ST = ST.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1127,15 +1828,15 @@ namespace CPU_Emulator
                 if (str3 == "111")
                     ST = ST.Replace("R0", "R7");
             }
-            return "ST:\r\n"+ST;
+            return ST;
         }
 
-        public String DT_MicroInst(string str2, string str3)//DT
+        public String DTzq(string str2, string str3)//DT
         {
             string DT = "";
             if (str2 == "000")
             {
-                DT = "R0â†’BUS,BUSâ†’DR,1â†’ET\r\n";
+                DT = "R0¡úBUS,BUS¡úDR,1¡úET\r\n";
                 if (str3 == "001")
                     DT = DT.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1153,7 +1854,7 @@ namespace CPU_Emulator
             }
             if (str2 == "001")
             {
-                DT = "R0â†’BUS,BUSâ†’MAR,READ,WAIT,MDRâ†’BUS,BUSâ†’LA,1â†’ET\r\n";
+                DT = "R0¡úBUS,BUS¡úMAR,READ,WAIT,MDR¡úBUS,BUS¡úLA,1¡úET\r\n";
                 if (str3 == "001")
                     DT = DT.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1171,7 +1872,7 @@ namespace CPU_Emulator
             }
             if (str2 == "010")
             {
-                DT = "R0â†’BUS,BUSâ†’MAR,READ,CLEALA,1â†’C0,ADD,ALUâ†’LT,LTâ†’BUS,BUSâ†’R0,WAIT,MDRâ†’BUS,BUSâ†’SR,1â†’ET\r\n";
+                DT = "R0¡úBUS,BUS¡úMAR,READ,CLEALA,1¡úC0,ADD,ALU¡úLT,LT¡úBUS,BUS¡úR0,WAIT,MDR¡úBUS,BUS¡úSR,1¡úET\r\n";
                 if (str3 == "001")
                     DT = DT.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1189,8 +1890,8 @@ namespace CPU_Emulator
             }
             if (str2 == "011")
             {
-                DT = "R0â†’BUS,BUSâ†’MAR,READ,CLEAR LA,1â†’C0,ADD,ALUâ†’LT,LTâ†’BUS,BUSâ†’R0,WAIT,MDRâ†’BUS,BUSâ†’TEMP,1â†’DT,";
-                DT += "TEMPâ†’BUS,BUSâ†’MAR,READ,WAIT,MDRâ†’BUS,BUSâ†’DR,1â†’ET\r\n";
+                DT = "R0¡úBUS,BUS¡úMAR,READ,CLEAR LA,1¡úC0,ADD,ALU¡úLT,LT¡úBUS,BUS¡úR0,WAIT,MDR¡úBUS,BUS¡úTEMP,1¡úDT,";
+                DT += "TEMP¡úBUS,BUS¡úMAR,READ,WAIT,MDR¡úBUS,BUS¡úDR,1¡úET\r\n";
                 if (str3 == "001")
                     DT = DT.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1208,8 +1909,8 @@ namespace CPU_Emulator
             }
             if (str2 == "100")
             {
-                DT = "PCâ†’BUS,BUSâ†’MAR,READ,CLEAR LA,1â†’C0,ADD,ALUâ†’LT,LTâ†’BUS,BUSâ†’PC,WAIT,MDRâ†’BUS,BUSâ†’LA,1â†’DT,";
-                DT += "R1â†’BUS,ADD,ALUâ†’LT,LTâ†’BUS,BUSâ†’MAR,READ,WAIT,MDRâ†’BUS,BUSâ†’LA,1â†’ET\r\n";
+                DT = "PC¡úBUS,BUS¡úMAR,READ,CLEAR LA,1¡úC0,ADD,ALU¡úLT,LT¡úBUS,BUS¡úPC,WAIT,MDR¡úBUS,BUS¡úLA,1¡úDT,";
+                DT += "R1¡úBUS,ADD,ALU¡úLT,LT¡úBUS,BUS¡úMAR,READ,WAIT,MDR¡úBUS,BUS¡úLA,1¡úET\r\n";
                 if (str3 == "001")
                     DT = DT.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1225,26 +1926,26 @@ namespace CPU_Emulator
                 if (str3 == "111")
                     DT = DT.Replace("R0", "R7");
             }
-            return "DT:\r\n"+DT;
+            return DT;
         }
-        public string ET_MicroInst(string str1, string str5)
+        public string ETzq(string str1, string str5)
         {
             string ET = "";
             if (str1 == "0001")//add
-                ET = "SRâ†’BUS,ADD,ALUâ†’LT,LTâ†’BUS,BUSâ†’MDR,WRITE,WAIT,END\r\n";
+                ET = "SR¡úBUS,ADD,ALU¡úLT,LT¡úBUS,BUS¡úMDR,WRITE,WAIT,END\r\n";
             if (str1 == "0010")//sub
-                ET = "SRâ†’BUS,SUB,ALUâ†’LT,LTâ†’BUS,BUSâ†’MDR,WRITE,WAIT,END\r\n";
+                ET = "SR¡úBUS,SUB,ALU¡úLT,LT¡úBUS,BUS¡úMDR,WRITE,WAIT,END\r\n";
             if (str1 == "0011")//nul
-                ET = "SRâ†’BUS,MUL,ALUâ†’LT,LTâ†’BUS,BUSâ†’MDR,WRITE,WAIT,END\r\n";
+                ET = "SR¡úBUS,MUL,ALU¡úLT,LT¡úBUS,BUS¡úMDR,WRITE,WAIT,END\r\n";
             if (str1 == "0100")//inc
-                ET = "DRâ†’BUS,CLEAR LA,1â†’C0,ADD,ALUâ†’LT,LTâ†’BUS,BUSâ†’MDR,WRITE,WAIT,END\r\n";
+                ET = "DR¡úBUS,CLEAR LA,1¡úC0,ADD,ALU¡úLT,LT¡úBUS,BUS¡úMDR,WRITE,WAIT,END\r\n";
             if (str1 == "0101")//dbc
-                ET = "DRâ†’BUS,CLEAR LA,1â†’C0,SUB,ALUâ†’LT,LTâ†’BUS,BUSâ†’MDR,WRITE,WAIT,END\r\n";
+                ET = "DR¡úBUS,CLEAR LA,1¡úC0,SUB,ALU¡úLT,LT¡úBUS,BUS¡úMDR,WRITE,WAIT,END\r\n";
             if (str1 == "0110")//neg
-                ET = "DRâ†’BUS,NEG,ALUâ†’LT,LTâ†’BUS,BUSâ†’MDR,WRITE,WAIT,END\r\n";
+                ET = "DR¡úBUS,NEG,ALU¡úLT,LT¡úBUS,BUS¡úMDR,WRITE,WAIT,END\r\n";
             if (str1 == "0111")//jmp
             {
-                ET = "R0â†’BUS,BUSâ†’PC,END";
+                ET = "R0¡úBUS,BUS¡úPC,END";
                 if (str5 == "001")
                     ET = ET.Replace("R0", "R1");
                 if (str5 == "010")
@@ -1262,7 +1963,7 @@ namespace CPU_Emulator
             }
             if (str1 == "1000")//jc
             {
-                ET = "R0â†’BUS,BUSâ†’PC,END";
+                ET = "R0¡úBUS,BUS¡úPC,END";
                 if (str5 == "001")
                     ET = ET.Replace("R0", "R1");
                 if (str5 == "010")
@@ -1278,9 +1979,9 @@ namespace CPU_Emulator
                 if (str5 == "111")
                     ET = ET.Replace("R0", "R7");
             }
-            if (str1 == "1001" || str1 == "1111")//ld
-                ET = "SRâ†’BUS,BUSâ†’MDR,WRITE,WAIT,END\r\n";
-            if (str1 == "1010" || str1 == "1110")//mov ldi
+            if (str1 == "1011" || str1 == "1100")//ld
+                ET = "SR¡úBUS,BUS¡úMDR,WRITE,WAIT,END\r\n";
+            if (str1 == "1001" || str1 == "1010")//mov ldi
             {
                 ET = "DR->R0,END\r\n";
                 if (str5 == "001")
@@ -1300,1219 +2001,239 @@ namespace CPU_Emulator
             }
             if (str1 == "0000")//nop
                 ET = "END\r\n";
-            return "ET:\r\n"+ET;
+            return ET;
         }
-
-        
-        //é€šç”¨æ±‡ç¼–ä»£ç ç¼–è¯‘æœºå™¨ç å‡½æ•°
-        private string AssemToMachineCode(string AssemInst)
+        private void button1_Click_1(object sender, EventArgs e)
         {
-            string temp = AssemInst.ToUpper();
-            string FinMacCode = null;
-            string[] MachineCode = new string[5];
-            string[] strArray = new string[3];
-            strArray = temp.Split(new char[] { ' ', ',', 'ï¼Œ' }); //å°†æ±‡ç¼–æŒ‡ä»¤åˆ†å‰²å¼€ï¼Œå­˜è¿›strArrayæ•°ç»„
-            string[] s2 = { "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1010", "1110", "1001", "1111", "1101", "1110", "1111" };
+            // MessageBox.Show(textBox_ShouDong.Text);
+            if (textBoxManualExe.Text == "")
+            {
+                MessageBox.Show("ÇëÊäÈëÖ¸Áî£¡");
+            }
+            else
+            {
+                FileStream fs2 = new FileStream("ÔËĞĞ¹ı³Ì.txt", FileMode.Append, FileAccess.Write);
+                StreamWriter sw1 = new StreamWriter(fs2);
+                sw1.WriteLine("ÊÖ¶¯ÊäÈë»ã±àÖ¸Áî");
+                sw1.Close();
+                fs2.Close();
+                string temp = textBoxManualExe.Text.ToUpper();
+                listBoxAssemInst.Items.Add(temp);
+                string FinMacCode = null;
+                string[] MachineCode = new string[5];
+                string[] strArray = new string[3];
+                strArray = temp.Split(new char[] { ' ', ',', '£¬' }); //½«»ã±àÖ¸Áî·Ö¸î¿ª£¬´æ½østrArrayÊı×é
+                string[] s2 = { "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1001", "1010", "1011", "1100", "1101", "1110", "1111" };
 
-            if (temp != null && strArray[0].ToUpper() != "NOP")    //æ ¹æ®strArrayæ•°ç»„çš„å…ƒç´ æ¥åˆ¤æ–­
-            {                                                     //æ¥ç¿»è¯‘æˆæœºå™¨ç 
-                switch (strArray[0].ToUpper())
-                {
-                    case "ADD":
-                        MachineCode[0] = s2[1];
-                        break;
-                    case "SUB":
-                        MachineCode[0] = s2[2];
-                        break;
-                    case "MUL":
-                        MachineCode[0] = s2[3];
-                        break;
-                    case "INC":
-                        MachineCode[0] = s2[4];
-                        break;
-                    case "DEC":
-                        MachineCode[0] = s2[5];
-                        break;
-                    case "NEG":
-                        MachineCode[0] = s2[6];
-                        break;
-                    case "JMP":
-                        MachineCode[0] = s2[7];
-                        break;
-                    case "JC":
-                        MachineCode[0] = s2[8];
-                        break;
-                    case "MOV":
-                        MachineCode[0] = s2[9];
-                        break;
-                    case "LDI":
-                        MachineCode[0] = s2[10];
-                        break;
-                    case "LD":
-                        MachineCode[0] = s2[11];
-                        break;
-                    case "ST":
-                        MachineCode[0] = s2[12];
-                        break;
-                }
-                if (strArray[1].IndexOf('+') != -1)
-                {
-                    if (strArray[1].IndexOf('@') != -1)
+                if (temp != null && strArray[0].ToUpper() != "NOP")    //¸ù¾İstrArrayÊı×éµÄÔªËØÀ´ÅĞ¶Ï
+                {                                                     //À´·­Òë³É»úÆ÷Âë
+                    switch (strArray[0].ToUpper())
                     {
-                        MachineCode[1] = " 011";
+                        case "ADD":
+                            MachineCode[0] = s2[1];
+                            break;
+                        case "SUB":
+                            MachineCode[0] = s2[2];
+                            break;
+                        case "MUL":
+                            MachineCode[0] = s2[3];
+                            break;
+                        case "INC":
+                            MachineCode[0] = s2[4];
+                            break;
+                        case "DEC":
+                            MachineCode[0] = s2[5];
+                            break;
+                        case "NEG":
+                            MachineCode[0] = s2[6];
+                            break;
+                        case "JMP":
+                            MachineCode[0] = s2[7];
+                            break;
+                        case "JC":
+                            MachineCode[0] = s2[8];
+                            break;
+                        case "MOV":
+                            MachineCode[0] = s2[9];
+                            break;
+                        case "LDI":
+                            MachineCode[0] = s2[10];
+                            break;
+                        case "LD":
+                            MachineCode[0] = s2[11];
+                            break;
+                        case "ST":
+                            MachineCode[0] = s2[12];
+                            break;
                     }
-                    else
-                        MachineCode[1] = " 010";
-                }
-                if ((strArray[1].IndexOf('(') != -1 || strArray[1].IndexOf('ï¼ˆ') != -1) && strArray[1].IndexOf('+') == -1)
-                    MachineCode[1] = " 001";
-                if (strArray[1].IndexOf('X') != -1)
-                    MachineCode[1] = " 100";
-                if (strArray[1].IndexOf('(') == -1 && strArray[1].IndexOf('ï¼ˆ') == -1)
-                    MachineCode[1] = " 000";
-                if (strArray[1].IndexOf("R0") != -1)     //ç¿»è¯‘æ“ä½œç 
-                {
-                    MachineCode[2] = "000";
-                }
-                else if (strArray[1].IndexOf("R1") != -1)
-                {
-                    MachineCode[2] = "001";
-                }
-                else if (strArray[1].IndexOf("R2") != -1)
-                {
-                    MachineCode[2] = "010";
-                }
-                else if (strArray[1].IndexOf("R3") != -1)
-                {
-                    MachineCode[2] = "011";
-                }
-                else if (strArray[1].IndexOf("R4") != -1)
-                {
-                    MachineCode[2] = "100";
-                }
-                else if (strArray[1].IndexOf("R5") != -1)
-                {
-                    MachineCode[2] = "101";
-                }
-                else if (strArray[1].IndexOf("R6") != -1)
-                {
-                    MachineCode[2] = "110";
-                }
-                else if (strArray[1].IndexOf("R7") != -1)
-                {
-                    MachineCode[2] = "111";
-                }
 
-                if (strArray.Length == 3)
-                {              //strArray==3 è¯´æ˜è¯¥æ¡æŒ‡ä»¤ä¸ºåŒæ“ä½œ
-                    if (strArray[2].IndexOf("R0") != -1) //ç¿»è¯‘æºæ“ä½œæ•°
+                    if (strArray[1].IndexOf('+') != -1)
                     {
+                        if (strArray[1].IndexOf('@') != -1)
+                        {
+                            MachineCode[1] = " 011";
+                        }
+                        else
+                            MachineCode[1] = " 010";
+                    }
+                    if ((strArray[1].IndexOf('(') != -1 || strArray[1].IndexOf('£¨') != -1) && strArray[1].IndexOf('+') == -1)
+                        MachineCode[1] = " 001";
+                    if (strArray[1].IndexOf('X') != -1)
+                        MachineCode[1] = " 100";
+                    if (strArray[1].IndexOf('(') == -1 && strArray[1].IndexOf('£¨') == -1)
+                        MachineCode[1] = " 000";
+
+                    if (strArray[1].IndexOf("R0") != -1)     //·­Òë²Ù×÷Âë
+                    {
+                        MachineCode[2] = "000";
+                    }
+                    else if (strArray[1].IndexOf("R1") != -1)
+                    {
+                        MachineCode[2] = "001";
+                    }
+                    else if (strArray[1].IndexOf("R2") != -1)
+                    {
+                        MachineCode[2] = "010";
+                    }
+                    else if (strArray[1].IndexOf("R3") != -1)
+                    {
+                        MachineCode[2] = "011";
+                    }
+                    else if (strArray[1].IndexOf("R4") != -1)
+                    {
+                        MachineCode[2] = "100";
+                    }
+                    else if (strArray[1].IndexOf("R5") != -1)
+                    {
+                        MachineCode[2] = "101";
+                    }
+                    else if (strArray[1].IndexOf("R6") != -1)
+                    {
+                        MachineCode[2] = "110";
+                    }
+                    else if (strArray[1].IndexOf("R7") != -1)
+                    {
+                        MachineCode[2] = "111";
+                    }
+
+                    if (strArray.Length == 3)
+                    {              //strArray==3 ËµÃ÷¸ÃÌõÖ¸ÁîÎªË«²Ù×÷
+                        if (strArray[2].IndexOf("R0") != -1) //·­ÒëÔ´²Ù×÷Êı
+                        {
+                            MachineCode[3] = "000";
+                        }
+                        else if (strArray[2].IndexOf("R1") != -1)
+                        {
+                            MachineCode[3] = "001";
+                        }
+                        else if (strArray[2].IndexOf("R2") != -1)
+                        {
+                            MachineCode[3] = "010";
+                        }
+                        else if (strArray[2].IndexOf("R3") != -1)
+                        {
+                            MachineCode[3] = "011";
+                        }
+                        else if (strArray[2].IndexOf("R4") != -1)
+                        {
+                            MachineCode[3] = "100";
+                        }
+                        else if (strArray[2].IndexOf("R5") != -1)
+                        {
+                            MachineCode[3] = "101";
+                        }
+                        else if (strArray[2].IndexOf("R6") != -1)
+                        {
+                            MachineCode[3] = "110";
+                        }
+                        else if (strArray[2].IndexOf("R7") != -1)
+                        {
+                            MachineCode[3] = "111";
+                        }
+                    }
+
+                    if (strArray.Length == 3)     //strArray==3 ËµÃ÷¸ÃÌõÖ¸ÁîÎªË«²Ù×÷
+                    {                             //·­ÒëÔ´²Ù×÷ÊıµÄÑ°Ö··½Ê½
+                        if (strArray[2].IndexOf('+') != -1)
+                        {
+                            if (strArray[2].IndexOf('@') != -1)
+                            {
+                                MachineCode[4] = " 011";
+                            }
+                            else
+                                MachineCode[4] = " 010";
+                        }
+                        if ((strArray[2].IndexOf('(') != -1 || strArray[2].IndexOf('£¨') != -1) && strArray[2].IndexOf('+') == -1)
+                            MachineCode[4] = " 001";
+                        if (strArray[2].IndexOf('X') != -1)
+                            MachineCode[4] = " 100";
+                        if (strArray[2].IndexOf('(') == -1 && strArray[2].IndexOf('£¨') == -1)
+                            MachineCode[4] = " 000";
+                    }
+
+
+                    if (strArray[0].ToUpper() == "INC" || strArray[0].ToUpper() == "DEC"
+                        || strArray[0].ToUpper() == "NEG" || strArray[0].ToUpper() == "JMP"
+                        || strArray[0].ToUpper() == "LD" || strArray[0].ToUpper() == "LDI")
+                    {
+                        MachineCode[4] = " 000";
                         MachineCode[3] = "000";
                     }
-                    else if (strArray[2].IndexOf("R1") != -1)
+
+                    if (strArray[0].ToUpper() == "ST")
                     {
-                        MachineCode[3] = "001";
+                        MachineCode[1] = " 000";
+                        MachineCode[2] = "000";
                     }
-                    else if (strArray[2].IndexOf("R2") != -1)
+
+                    FinMacCode = MachineCode[0]/*²Ù×÷Âë*/ + MachineCode[4]/*Ô´²Ù×÷ÊıÑ°Ö··½Ê½*/ +
+                        MachineCode[3]/*Ô´²Ù×÷Êı*/ + MachineCode[1]/*Ä¿µÄ²Ù×÷ÊıÑ°Ö··½Ê½*/ + MachineCode[2]/*Ä¿µÄ²Ù×÷Êı*/;
+
+                    if (strArray[0].ToUpper() == "LDI")    //LDIºÍLDµÄ»úÆ÷ÂëÏÔÊ¾ÎªÌØÊâ¸ñÊ½
                     {
-                        MachineCode[3] = "010";
-                    }
-                    else if (strArray[2].IndexOf("R3") != -1)
-                    {
-                        MachineCode[3] = "011";
-                    }
-                    else if (strArray[2].IndexOf("R4") != -1)
-                    {
-                        MachineCode[3] = "100";
-                    }
-                    else if (strArray[2].IndexOf("R5") != -1)
-                    {
-                        MachineCode[3] = "101";
-                    }
-                    else if (strArray[2].IndexOf("R6") != -1)
-                    {
-                        MachineCode[3] = "110";
-                    }
-                    else if (strArray[2].IndexOf("R7") != -1)
-                    {
-                        MachineCode[3] = "111";
-                    }
-                }
-                if (strArray.Length == 3)     //strArray==3 è¯´æ˜è¯¥æ¡æŒ‡ä»¤ä¸ºåŒæ“ä½œ
-                {                             //ç¿»è¯‘æºæ“ä½œæ•°çš„å¯»å€æ–¹å¼
-                    if (strArray[2].IndexOf('+') != -1)
-                    {
-                        if (strArray[2].IndexOf('@') != -1)
+                        String LDI_NUM = Convert.ToString(Convert.ToInt32(strArray[2], 16), 2);
+                        int n = LDI_NUM.Length;
+                        int a = 0;
+                        if (LDI_NUM.Length < 8)
                         {
-                            MachineCode[4] = " 011";
+                            for (; a < 8 - n; a++)
+                            {
+                                LDI_NUM = '0' + LDI_NUM;
+                            }
                         }
-                        else
-                            MachineCode[4] = " 010";
+                        String[] ApartOfMacCode = MachineCode[2].Split(new char[] { ' ' });
+                        //                            FinMacCode = MachineCode[0] + " 0" + ApartOfMacCode[1] + ' ' + LDI_NUM;
+                        FinMacCode = MachineCode[0] + " 0" + MachineCode[2] + ' ' + LDI_NUM;
                     }
-                    if ((strArray[2].IndexOf('(') != -1 || strArray[2].IndexOf('ï¼ˆ') != -1) && strArray[2].IndexOf('+') == -1)
-                        MachineCode[4] = " 001";
-                    if (strArray[2].IndexOf('X') != -1)
-                        MachineCode[4] = " 100";
-                    if (strArray[2].IndexOf('(') == -1 && strArray[2].IndexOf('ï¼ˆ') == -1)
-                        MachineCode[4] = " 000";
-                }
-                if (strArray[0].ToUpper() == "INC" || strArray[0].ToUpper() == "DEC"
-                    || strArray[0].ToUpper() == "NEG"
-                    || strArray[0].ToUpper() == "LD" || strArray[0].ToUpper() == "LDI")
-                {
-                    MachineCode[4] = " 000";
-                    MachineCode[3] = "000";
-                }
-                if (strArray[0].ToUpper() == "ST")
-                {
-                    MachineCode[1] = " 000";
-                    MachineCode[2] = "000";
-                }
-                //FinMacCode = MachineCode[0]/*æ“ä½œç */ + MachineCode[4]/*æºæ“ä½œæ•°å¯»å€æ–¹å¼*/ + MachineCode[3]/*æºæ“ä½œæ•°*/ + MachineCode[1]/*ç›®çš„æ“ä½œæ•°å¯»å€æ–¹å¼*/ + MachineCode[2]/*ç›®çš„æ“ä½œæ•°*/;
-                FinMacCode = MachineCode[0]/*æ“ä½œç */ + MachineCode[1]/*ç›®çš„æ“ä½œæ•°å¯»å€æ–¹å¼*/ + MachineCode[2]/*ç›®çš„æ“ä½œæ•°*/ + MachineCode[4]/*æºæ“ä½œæ•°å¯»å€æ–¹å¼*/ + MachineCode[3]/*æºæ“ä½œæ•°*/;
-                if (strArray[0].ToUpper() == "LD")
-                {
-                    FinMacCode = MachineCode[0]/*æ“ä½œç */ + MachineCode[4]/*æºæ“ä½œæ•°å¯»å€æ–¹å¼*/ + MachineCode[3]/*æºæ“ä½œæ•°*/ + " 001" + MachineCode[2]/*ç›®çš„æ“ä½œæ•°*/;
-                }
-                if (strArray[0].ToUpper() == "JMP")
-                {
-                    MachineCode[4] = " 000";
-                    MachineCode[3] = "000";
-                    FinMacCode = MachineCode[0]/*æ“ä½œç */ + MachineCode[4]/*æºæ“ä½œæ•°å¯»å€æ–¹å¼*/ + MachineCode[3]/*æºæ“ä½œæ•°*/ + MachineCode[1]/*ç›®çš„æ“ä½œæ•°å¯»å€æ–¹å¼*/ + MachineCode[2]/*ç›®çš„æ“ä½œæ•°*/;
-                }
-
-                if (strArray[0].ToUpper() == "LDI")    //LDIå’ŒLDçš„æœºå™¨ç æ˜¾ç¤ºä¸ºç‰¹æ®Šæ ¼å¼
-                {
-                    String LDI_NUM = Convert.ToString(Convert.ToInt32(strArray[2], 16), 2);
-                    int n = LDI_NUM.Length;
-                    int a = 0;
-                    if (LDI_NUM.Length < 8)
+                    if (strArray[0].ToUpper() == "JC")    //LDIºÍLDµÄ»úÆ÷ÂëÏÔÊ¾ÎªÌØÊâ¸ñÊ½
                     {
-                        for (; a < 8 - n; a++)
+                        String LDI_NUM = "";
+                        if (strArray[2] == "N")
                         {
-                            LDI_NUM = '0' + LDI_NUM;
+                            LDI_NUM = " 000010";
                         }
-                    }
-                    //String[] ApartOfMacCode = MachineCode[2].Split(new char[] { ' ' });
-                    //FinMacCode = MachineCode[0] + " 0" + MachineCode[2] + ' ' + LDI_NUM;
-                    FinMacCode = MachineCode[0] + ' ' + LDI_NUM + " 0" + MachineCode[2];
-                }
-                if (strArray[0].ToUpper() == "JC")    //LDIå’ŒLDçš„æœºå™¨ç æ˜¾ç¤ºä¸ºç‰¹æ®Šæ ¼å¼
-                {
-                    String LDI_NUM = "";
-                    if (strArray[2] == "N")
-                    {
-                        LDI_NUM = " 000010";
-                    }
-                    if (strArray[2] == "Z")
-                    {
-                        LDI_NUM = " 000001";
-                    }
-                    FinMacCode = MachineCode[0]/*æ“ä½œç */ + MachineCode[1]/*æºæ“ä½œæ•°å¯»å€æ–¹å¼*/ +
-                    MachineCode[2]/*æºæ“ä½œæ•°*/ + LDI_NUM;
-                }
-            }
-
-            // NOPæŒ‡ä»¤å¤„ç†
-            if (strArray[0].ToUpper() == "NOP")
-            {
-                FinMacCode = "0000 0000 0000 0000";
-            }
-
-            return FinMacCode;
-        }
-
-        /*------------------------è¿ç®—æ–¹æ³•---------------------------*/
-        private void Operation(int i)
-        {
-            if (i > listBoxAssemInst.Items.Count - 1)
-            {
-                return;
-            }
-
-            X = PC;
-
-            TextBox[] textBoxes = new TextBox[] { textBox_R0, textBox_R1, textBox_R2, textBox_R3, textBox_R4, textBox_R5, textBox_R6, textBox_R7 };
-
-            listBoxAssemInst.SelectedIndex = i;
-            listBoxMachineInst.SelectedIndex = i;
-            listBoxInstMemory.SelectedIndex = i;
-            string temp = listBoxMachineInst.Items[i].ToString();
-            temp = temp.Replace(" ", "");
-            //string[] strArray = { temp.Substring(0, 4), temp.Substring(4, 3), temp.Substring(7, 3), temp.Substring(10, 3), temp.Substring(13, 3) };
-            string[] strArray = { temp.Substring(0, 4), temp.Substring(10, 3), temp.Substring(13, 3), temp.Substring(4, 3), temp.Substring(7, 3) };
-            int num = 0;                                                  //è¡¨ç¤ºè¿ç®—ç»“æœï¼Œç”¨äºæ˜¾ç¤ºäºâ€œå†…å­˜å•å…ƒâ€
-            char[] hsvnzc = textBox_PSW.Text.ToCharArray();
-            int v = hsvnzc[5] - 48;
-            int c = hsvnzc[10] - 48;
-            int n = hsvnzc[15] - 48;
-            int z = hsvnzc[20] - 48;
-
-            if (strArray[0] != "1110" && strArray[0] != "1001" && strArray[0] != "0000") //ä¸é€‚ç”¨äºLDI/LD/NOP
-            {
-                int num1 = Convert.ToInt32(strArray[2], 2);               //æºæ“ä½œæ•°å¯„å­˜å™¨ ç´¢å¼•å€¼ï¼Œæ–¹ä¾¿æ“ä½œæ•°ç»„
-                int num1_num = Convert.ToInt32(textBoxes[num1].Text, 16); //æºå¯„å­˜å™¨æ˜¾ç¤ºæ¡† 16è¿›åˆ¶æ•°å€¼çš„ 10è¿›åˆ¶è¡¨ç¤º
-                int num2 = Convert.ToInt32(strArray[4], 2);               //ç›®çš„æ“ä½œæ•°å¯„å­˜å™¨ ç´¢å¼•å€¼ï¼Œæ–¹ä¾¿æ“ä½œæ•°ç»„
-                int num2_num = Convert.ToInt32(textBoxes[num2].Text, 16); //ç›®çš„å¯„å­˜å™¨æ˜¾ç¤ºæ¡† 16è¿›åˆ¶æ•°å€¼çš„ 10è¿›åˆ¶è¡¨ç¤º
-
-                /*------------ ADD -----------------*/
-                if (strArray[0] == "0001")
-                {
-                    // è·å–æºæ“ä½œæ•°
-                    int srcValue = 0;
-                    if (strArray[1] != "100") // éå˜å€å¯»å€
-                    {
-                        var src = GetOperand(num1, strArray[1], textBoxes, true);
-                        srcValue = src.value;
-                    }
-                    else // å˜å€å¯»å€
-                    {
-                        var srcAddr = Convert.ToInt32(MM[num1], 2) + X;
-                        srcValue = Convert.ToInt32(MM[srcAddr], 2);
-                        PC += 2;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                    }
-
-                    // è·å–ç›®çš„æ“ä½œæ•°
-                    int destValue = 0;
-                    int destAddress = -1;
-                    if (strArray[3] != "100") // éå˜å€å¯»å€
-                    {
-                        var dest = GetOperand(num2, strArray[3], textBoxes, false);
-                        destValue = dest.value;
-                        destAddress = dest.address;
-                    }
-                    else // å˜å€å¯»å€
-                    {
-                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
-                        destValue = Convert.ToInt32(MM[destAddress], 2);
-                        PC += 2;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                    }
-
-                    // æ‰§è¡ŒåŠ æ³•
-                    num = destValue + srcValue;
-
-                    // å­˜å‚¨ç»“æœ
-                    if (strArray[3] == "000") // å¯„å­˜å™¨ç›´æ¥
-                    {
-                        MM[num2] = DecToBin(num);
-                        // listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        // ä¿®æ”¹è¿™é‡Œï¼šåå…­è¿›åˆ¶ -> äºŒè¿›åˆ¶
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        textBoxes[num2].Text = string.Format("{0:X4}", num);
-                        HighlightControl(textBoxes[num2]);
-                        if (num2 < listBoxMemory.Items.Count)
+                        if (strArray[2] == "Z")
                         {
-                            listBoxMemory.SelectedIndex = num2;
+                            LDI_NUM = " 000001";
                         }
-                    }
-                    else // å…¶ä»–å¯»å€æ–¹å¼
-                    {
-                        MM[destAddress] = DecToBin(num);
-                        //listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        // ä¿®æ”¹è¿™é‡Œï¼šåå…­è¿›åˆ¶ -> äºŒè¿›åˆ¶
-                        listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        if (destAddress < 8)
-                        {
-                            textBoxes[destAddress].Text = string.Format("{0:X4}", num);
-                            HighlightControl(textBoxes[destAddress]);
-                        }
-                        if (destAddress < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = destAddress;
-                        }
-                    }
-                    textBox_BUS.Text = string.Format("{0:X4}", num);
-
-                    // æ›´æ–°æ ‡å¿—ä½
-                    UpdatePSW(num, ref v, ref c, ref n, ref z);
-                }
-
-                /*---------------- SUB ----------------------*/
-                else if (strArray[0] == "0010")
-                {
-                    // è·å–æºæ“ä½œæ•°
-                    int srcValue = 0;
-                    if (strArray[1] != "100")
-                    {
-                        var src = GetOperand(num1, strArray[1], textBoxes, true);
-                        srcValue = src.value;
-                    }
-                    else
-                    {
-                        var srcAddr = Convert.ToInt32(MM[num1], 2) + X;
-                        srcValue = Convert.ToInt32(MM[srcAddr], 2);
-                        PC += 2;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                        FinMacCode = MachineCode[0]/*²Ù×÷Âë*/ + MachineCode[1]/*Ô´²Ù×÷ÊıÑ°Ö··½Ê½*/ +
+                        MachineCode[2]/*Ô´²Ù×÷Êı*/ + LDI_NUM;
                     }
 
-                    // è·å–ç›®çš„æ“ä½œæ•°
-                    int destValue = 0;
-                    int destAddress = -1;
-                    if (strArray[3] != "100")
-                    {
-                        var dest = GetOperand(num2, strArray[3], textBoxes, false);
-                        destValue = dest.value;
-                        destAddress = dest.address;
-                    }
-                    else
-                    {
-                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
-                        destValue = Convert.ToInt32(MM[destAddress], 2);
-                        PC += 2;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                    }
-
-                    // æ‰§è¡Œå‡æ³•
-                    num = destValue - srcValue;
-
-                    // å­˜å‚¨ç»“æœ
-                    if (strArray[3] == "000")
-                    {
-                        MM[num2] = DecToBin(num);
-                        //listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        // ä¿®æ”¹è¿™é‡Œï¼šåå…­è¿›åˆ¶ -> äºŒè¿›åˆ¶
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        textBoxes[num2].Text = string.Format("{0:X4}", num);
-                        HighlightControl(textBoxes[num2]);
-                        if (num2 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = num2;
-                        }
-                    }
-                    else
-                    {
-                        MM[destAddress] = DecToBin(num);
-                        //listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        // ä¿®æ”¹è¿™é‡Œï¼šåå…­è¿›åˆ¶ -> äºŒè¿›åˆ¶
-                        listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        if (destAddress < 8)
-                        {
-                            textBoxes[destAddress].Text = string.Format("{0:X4}", num);
-                            HighlightControl(textBoxes[destAddress]);
-                        }
-                        if (destAddress < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = destAddress;
-                        }
-                    }
-                    textBox_BUS.Text = string.Format("{0:X4}", num);
-
-                    // æ›´æ–°æ ‡å¿—ä½
-                    UpdatePSW(num, ref v, ref c, ref n, ref z);
-                }
-
-                /*------------- MUL -------------------*/
-                else if (strArray[0] == "0011")
-                {
-                    // è·å–æºæ“ä½œæ•°
-                    int srcValue = 0;
-                    if (strArray[1] != "100")
-                    {
-                        var src = GetOperand(num1, strArray[1], textBoxes, true);
-                        srcValue = src.value;
-                    }
-                    else
-                    {
-                        var srcAddr = Convert.ToInt32(MM[num1], 2) + X;
-                        srcValue = Convert.ToInt32(MM[srcAddr], 2);
-                        PC += 2;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                    }
-
-                    // è·å–ç›®çš„æ“ä½œæ•°
-                    int destValue = 0;
-                    int destAddress = -1;
-                    if (strArray[3] != "100")
-                    {
-                        var dest = GetOperand(num2, strArray[3], textBoxes, false);
-                        destValue = dest.value;
-                        destAddress = dest.address;
-                    }
-                    else
-                    {
-                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
-                        destValue = Convert.ToInt32(MM[destAddress], 2);
-                        PC += 2;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                    }
-
-                    // æ‰§è¡Œä¹˜æ³•
-                    num = destValue * srcValue;
-
-                    // å­˜å‚¨ç»“æœ
-                    if (strArray[3] == "000")
-                    {
-                        MM[num2] = DecToBin(num);
-                        //listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        // ä¿®æ”¹è¿™é‡Œï¼šåå…­è¿›åˆ¶ -> äºŒè¿›åˆ¶
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        textBoxes[num2].Text = string.Format("{0:X4}", num);
-                        HighlightControl(textBoxes[num2]);
-                        if (num2 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = num2;
-                        }
-                    }
-                    else
-                    {
-                        MM[destAddress] = DecToBin(num);
-                        // listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        // ä¿®æ”¹è¿™é‡Œï¼šåå…­è¿›åˆ¶ -> äºŒè¿›åˆ¶
-                        listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        if (destAddress < 8)
-                        {
-                            textBoxes[destAddress].Text = string.Format("{0:X4}", num);
-                            HighlightControl(textBoxes[destAddress]);
-                        }
-                        if (destAddress < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = destAddress;
-                        }
-                    }
-                    textBox_BUS.Text = string.Format("{0:X4}", num);
-
-                    // æ›´æ–°æ ‡å¿—ä½
-                    z = num == 0 ? 1 : 0;
-                    c = num > 255 ? 1 : 0;
-                    if (c == 1) num -= 256;
-                    SetPSW(v, c, n, z);
-                }
-
-                /*--------------- MOV --------------------*/
-                else if (strArray[0] == "1010")
-                {
-                    if (strArray[1] == "001")                    //æºæ“ä½œæ•° (R)
-                    {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);
-                    }
-                    else if (strArray[1] == "010")                    //æºæ“ä½œæ•° (R)+
-                    {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);//å¾—åˆ°æºæ“ä½œæ•°
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
-                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
-                        HighlightControl(textBoxes[num1]);
-                        if (num1 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = num1;
-                        }
-                    }
-                    else if (strArray[1] == "011")                    //æºæ“ä½œæ•° @(R)+
-                    {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);//å¾—åˆ°æºæ“ä½œæ•°
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
-                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
-                        HighlightControl(textBoxes[num1]);
-                        if (num1 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = num1;
-                        }
-                    }
-                    else if (strArray[1] == "100")                   //æºæ“ä½œæ•°X(R)
-                    {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2) + X;
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);//å¾—åˆ°æºæ“ä½œæ•°
-                        PC += 2;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                    }
-
-                    if (strArray[3] == "000")                        //ç›®çš„æ“ä½œæ•° R
-                    {
-                        MM[num2] = DecToBin(num1_num);
-                        //listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
-                        // ä¿®æ”¹è¿™é‡Œï¼šåå…­è¿›åˆ¶ -> äºŒè¿›åˆ¶
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
-                        textBoxes[num2].Text = string.Format("{0:X4}", num1_num);
-                        HighlightControl(textBoxes[num2]);
-                        num = num1_num;
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                        if (num2 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = num2;
-                        }
-                    }
-                    else if (strArray[3] == "001")                   //ç›®çš„æ“ä½œæ•°(R)
-                    {
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        MM[adr_dec] = Convert.ToString(num1_num, 2);
-                        //listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
-                        // ä¿®æ”¹è¿™é‡Œï¼šåå…­è¿›åˆ¶ -> äºŒè¿›åˆ¶
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
-                        num = num1_num;
-                        textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                        if (adr_dec < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = adr_dec;
-                        }
-                    }
-                    else if (strArray[3] == "010")                  //ç›®çš„æ“ä½œæ•°(R)+
-                    {
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        // æ›´æ–°å¯„å­˜å™¨ï¼ˆè‡ªå¢ï¼‰
-                        int newRegValue = Convert.ToInt32(MM[num2], 2) + 1;
-                        MM[num2] = DecToBin(newRegValue);
-                        textBoxes[num2].Text = string.Format("{0:X4}", newRegValue);
-                        HighlightControl(textBoxes[num2]);
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        if (num2 < 256)
-                        {
-                            // ä¿®å¤ï¼šå¯„å­˜å™¨å€¼æ›´æ–°åä¹Ÿè¦æ˜¾ç¤ºä¸ºäºŒè¿›åˆ¶
-                            listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + DecToBin(newRegValue);
-                        }
-                        if (num2 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = num2;
-                        }
-
-                        textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
-
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
-                            HighlightControl(textBoxes[num2]);
-                        }
-                        if (adr_dec < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = adr_dec;
-                        }
-
-                        num = num1_num;
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "011")                  //ç›®çš„æ“ä½œæ•°@(R)+
-                    {
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2);
-                        MM[adr_dec] = Convert.ToString(num1_num, 2);
-                        num = num1_num;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        if (num2 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = num2;
-                        }
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
-                        if (adr_dec < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = adr_dec;
-                        }
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
-                        HighlightControl(textBoxes[num2]);
-                        textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
-                            HighlightControl(textBoxes[adr_dec]);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "100")                  //ç›®çš„æ“ä½œæ•°X(R)
-                    {
-                        int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
-                        MM[adr_dec] = Convert.ToString(num1_num, 2);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
-                        num = num1_num;
-                        PC += 2;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                        textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
-                            HighlightControl(textBoxes[adr_dec]);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                        if (adr_dec < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = adr_dec;
-                        }
-                    }
-                    textBox_LT.Text = string.Format("{0:X4}", num);  // æ–°å¢
 
                 }
+                if (strArray[0].ToUpper() == "NOP")      //NOPµÄ»úÆ÷Âë
+                    FinMacCode = "0000 0000 0000 0000";
 
-                /*--------------- JMP --------------------------*/
-                else if (strArray[0] == "0111")
-                {
-                    if (strArray[1] == "000")
-                    {
-                        PC = Convert.ToInt32(num1_num.ToString(), 10);
-                        num = PC;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                        textBox_BUS.Text = String.Format("{0:X4}", PC);
-                    }
-                    else if (strArray[1] == "001") //(R)
-                    {
-                        PC = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
-                        num = PC;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                        textBox_BUS.Text = String.Format("{0:X4}", PC);
-                    }
-                    else if (strArray[1] == "010") //(R)+
-                    {
-                        PC = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                        textBox_BUS.Text = String.Format("{0:X4}", PC);
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
-                        num = PC;
-                        textBoxes[num1].Text = string.Format("{0:X2}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
-                        HighlightControl(textBoxes[num1]);
-                        if (num1 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = num1;
-                        }
-                    }
-                    else if (strArray[1] == "011") //@(R)+
-                    {
-                        PC = Convert.ToInt32(MM[Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2)], 2);
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                        textBox_BUS.Text = String.Format("{0:X4}", PC);
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
-                        num = PC;
-                        textBoxes[num1].Text = string.Format("{0:X2}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
-                        HighlightControl(textBoxes[num1]);
-                        if (num1 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = num1;
-                        }
-                    }
-                    else if (strArray[1] == "100") //X(R)
-                    {
-                        PC = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2) + X], 2);
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                        textBox_BUS.Text = String.Format("{0:X4}", PC);
-                        num = PC;
-                    }
-                }
-                /*---------------- JC -------------------*/
-                else if (strArray[0] == "1000")
-                {
-                    if (strArray[2] == "010")     //N
-                    {
-                        if (n == 1)
-                        {
-                            PC = Convert.ToInt32(num2_num.ToString(), 10);
-                            num = PC;
-                            textBox_PC.Text = string.Format("{0:X4}", PC);
-                            textBox_BUS.Text = String.Format("{0:X4}", PC);
-                        }
-                        else
-                        {
-                            textBox_BUS.Text = "0000";
-                        }
-                    }
-                    else if (strArray[2] == "001") //Z
-                    {
-                        if (z == 1)
-                        {
-                            PC = Convert.ToInt32(num2_num.ToString(), 10);
-                            num = PC;
-                            textBox_PC.Text = string.Format("{0:X4}", PC);
-                            textBox_BUS.Text = String.Format("{0:X4}", PC);
-                        }
-                        else
-                        {
-                            textBox_BUS.Text = "0000";
-                        }
-                    }
-                }
-                /*-------------- DEC ------------------*/
-                if (strArray[0] == "0101")
-                {
-                    int destValue = 0;
-                    int destAddress = -1;
-
-                    if (strArray[3] != "100")
-                    {
-                        var dest = GetOperand(num2, strArray[3], textBoxes, false);
-                        destValue = dest.value;
-                        destAddress = dest.address;
-                    }
-                    else
-                    {
-                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
-                        destValue = Convert.ToInt32(MM[destAddress], 2);
-                        PC += 2;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                    }
-
-                    num = destValue - 1;
-
-                    // å­˜å‚¨ç»“æœ
-                    if (strArray[3] == "000")
-                    {
-                        MM[num2] = DecToBin(num);
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        textBoxes[num2].Text = string.Format("{0:X4}", num);
-                        HighlightControl(textBoxes[num2]);
-                        if (num2 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = num2;
-                        }
-                    }
-                    else
-                    {
-                        MM[destAddress] = DecToBin(num);
-                        listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        if (destAddress < 8)
-                        {
-                            textBoxes[destAddress].Text = string.Format("{0:X4}", num);
-                            HighlightControl(textBoxes[destAddress]);
-                        }
-                        if (destAddress < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = destAddress;
-                        }
-                    }
-                    textBox_BUS.Text = string.Format("{0:X4}", num);
-
-                    // æ›´æ–°æ ‡å¿—ä½
-                    UpdatePSW(num, ref v, ref c, ref n, ref z);
-                }
-
-                /*************** INC ***************/
-                if (strArray[0] == "0100")
-                {
-                    int destValue = 0;
-                    int destAddress = -1;
-
-                    if (strArray[3] != "100")
-                    {
-                        var dest = GetOperand(num2, strArray[3], textBoxes, false);
-                        destValue = dest.value;
-                        destAddress = dest.address;
-                    }
-                    else
-                    {
-                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
-                        destValue = Convert.ToInt32(MM[destAddress], 2);
-                        PC += 2;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                    }
-
-                    num = destValue + 1;
-
-                    // å­˜å‚¨ç»“æœ
-                    if (strArray[3] == "000")
-                    {
-                        MM[num2] = DecToBin(num);
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        textBoxes[num2].Text = string.Format("{0:X4}", num);
-                        HighlightControl(textBoxes[num2]);
-                        if (num2 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = num2;
-                        }
-                    }
-                    else
-                    {
-                        MM[destAddress] = DecToBin(num);
-                        listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        if (destAddress < 8)
-                        {
-                            textBoxes[destAddress].Text = string.Format("{0:X4}", num);
-                            HighlightControl(textBoxes[destAddress]);
-                        }
-                        if (destAddress < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = destAddress;
-                        }
-                    }
-                    textBox_BUS.Text = string.Format("{0:X4}", num);
-
-                    // æ›´æ–°æ ‡å¿—ä½
-                    UpdatePSW(num, ref v, ref c, ref n, ref z);
-                }
-
-                /***************** ST ******************/
-                if (strArray[0] == "1111")
-                {
-                    if (strArray[1] == "000")
-                    {
-                        num = num1_num;
-                        int adr_dec1 = Convert.ToInt32(MM[7], 2);
-                        MM[adr_dec1] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                        if (adr_dec1 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = adr_dec1;
-                        }
-                    }
-                    else if (strArray[1] == "001")  //ST (R)
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        num = num2_num;
-                        int adr_dec1 = Convert.ToInt32(MM[7], 2);
-                        MM[adr_dec1] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                        if (adr_dec1 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = adr_dec1;
-                        }
-                    }
-                    else if (strArray[1] == "010")  //ST (R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        num = num2_num;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
-                        HighlightControl(textBoxes[num2]);
-                        if (num2 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = num2;
-                        }
-                        int adr_dec1 = Convert.ToInt32(MM[7], 2);
-                        MM[adr_dec1] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                        if (adr_dec1 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = adr_dec1;
-                        }
-                    }
-                    else if (strArray[1] == "011")   //ST @(R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        adr_dec = Convert.ToInt32(MM[adr_dec], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        num = num2_num;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(MM[num2], 2));
-                        HighlightControl(textBoxes[num2]);
-                        if (num2 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = num2;
-                        }
-                        int adr_dec1 = Convert.ToInt32(MM[7], 2);
-                        MM[adr_dec1] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                        if (adr_dec1 < listBoxMemory.Items.Count)
-                        {
-                            listBoxMemory.SelectedIndex = adr_dec1;
-                        }
-                    }
-                }
-                textBoxMemUnit.Text = string.Format("{0:X2}", num);           //æ˜¾ç¤ºä¸»å­˜å•å…ƒ            
-            }
-
-            /*************** LDI ***************/
-            if (strArray[0] == "1110")
-            {
-                string temp1 = listBoxMachineInst.Items[i].ToString();
-                //string[] strArray1 = { temp.Substring(0, 4), temp.Substring(4, 4), temp.Substring(8, 8) };
-                //æ–°ç‰ˆLDIæŒ‡ä»¤
-                string[] strArray1 = { temp.Substring(0, 4), temp.Substring(12, 4), temp.Substring(4, 8) };
-                int RD_index = Convert.ToInt32(strArray1[1], 2);
-                MM[RD_index] = strArray1[2];
-                textBoxes[RD_index].Text = string.Format("{0:X4}", Convert.ToInt32(strArray1[2], 2)).ToUpper();
-                HighlightControl(textBoxes[RD_index]);
-                num = Convert.ToInt32(strArray1[2], 2);
-                textBoxMemUnit.Text = string.Format("{0:X2}", num);
-                textBox_BUS.Text = String.Format("{0:X4}", num);
-                listBoxMemory.Items[RD_index] = RD_index.ToString("X4") + ":" + Convert.ToString(num & 0xFF, 2).PadLeft(8, '0');
-                if (RD_index < listBoxMemory.Items.Count)
-                {
-                    listBoxMemory.SelectedIndex = RD_index;
-                }
-            }
-            /*************** LD ****************/
-            else if (strArray[0] == "1001")    //LD
-            {
-                int adr = Convert.ToInt32(MM[7], 2);   //æŠŠKKKKKKKKè½¬æˆ10è¿›åˆ¶â†’adr
-                textBoxMemUnit.Text = string.Format("{0:X2}", Convert.ToInt32(MM[adr], 2));
-                textBoxes[Convert.ToInt32(strArray[2], 2)].Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
-                HighlightControl(textBoxes[Convert.ToInt32(strArray[2], 2)]);
-                textBox_BUS.Text = String.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
-                MM[Convert.ToInt32(strArray[2], 2)] = DecToBin(Convert.ToInt32(MM[adr], 2));
-                listBoxMemory.Items[Convert.ToInt32(strArray[2], 2)] = Convert.ToInt32(strArray[2], 2).ToString("X4") + ":" + Convert.ToString(Convert.ToInt32(MM[adr], 2) & 0xFF, 2).PadLeft(8, '0');
-                if (Convert.ToInt32(strArray[2], 2) < listBoxMemory.Items.Count)
-                {
-                    listBoxMemory.SelectedIndex = Convert.ToInt32(strArray[2], 2);
-                }
-
-            }
-            if (strArray[0] == "0001" || // ADD
-    strArray[0] == "0010" || // SUB
-    strArray[0] == "0011" || // MUL
-    strArray[0] == "0100" || // INC
-    strArray[0] == "0101" || // DEC
-    strArray[0] == "0110")   // NEG
-            {
-                // è®¡ç®—å®Œæˆåæ›´æ–°LTå¯„å­˜å™¨
-                textBox_LT.Text = string.Format("{0:X4}", num);
+                listBoxMachineInst.Items.Add(FinMacCode);
+                textBox_InstAddr.AppendText(string.Format("{0:X4}", (2 * listBoxAssemInst.Items.Count + 32)) + "\n");
+                textBox_InstValue.AppendText(FinMacCode.Replace(" ", "") + "\n");
+                textBoxManualExe.Clear();
             }
         }
-        //é€šç”¨PSWçŠ¶æ€åˆ·æ–°å™¨
-        private void SetPSW(int v, int c, int n, int z)
+        private void textBox_ShouDong_TextChanged(object sender, EventArgs e)
         {
-            textBox_PSW.Text = "     " + v + "    " + c + "    " + n + "    " + z;
-            HighlightControl(textBox_PSW); // æ·»åŠ è¿™è¡Œ
-        }
-        //é€šç”¨PSWçŠ¶æ€åˆ¤æ–­å™¨
-        private void UpdatePSW(int result, ref int v, ref int c, ref int n, ref int z)
-        {
-            n = result < 0 ? 1 : 0;
-            z = result == 0 ? 1 : 0;
-            v = (result > 127 || result < -128) ? 1 : 0;
-            c = result > 255 ? 1 : 0;
-            if (c == 1) result -= 256;
-            SetPSW(v, c, n, z);
-        }
 
-        //é€šç”¨å¯»å€å‡½æ•°
-        private (int value, int address) GetOperand(int regIndex, string addrMode, TextBox[] regTextBoxes, bool isSource)
-        {
-            int value = 0;
-            int address = -1;
-
-            if (addrMode == "000") // å¯„å­˜å™¨ç›´æ¥
-            {
-                value = Convert.ToInt32(regTextBoxes[regIndex].Text, 16);
-                address = regIndex;
-            }
-            else if (addrMode == "001") // å¯„å­˜å™¨é—´æ¥ (R)
-            {
-                address = Convert.ToInt32(MM[regIndex], 2);
-                value = Convert.ToInt32(MM[address], 2);
-            }
-            else if (addrMode == "010") // å¯„å­˜å™¨é—´æ¥è‡ªå¢ (R)+
-            {
-                address = Convert.ToInt32(MM[regIndex], 2);
-                value = Convert.ToInt32(MM[address], 2);
-
-                // æ›´æ–°å¯„å­˜å™¨
-                int newRegValue = Convert.ToInt32(MM[regIndex], 2) + 1;
-                MM[regIndex] = DecToBin(newRegValue);
-                regTextBoxes[regIndex].Text = string.Format("{0:X4}", newRegValue);
-                if (regIndex < 256)
-                {
-                    listBoxMemory.Items[regIndex] = regIndex.ToString("X4") + ":" + Convert.ToString(newRegValue & 0xFF, 2).PadLeft(8, '0');
-                }
-                if (regIndex < listBoxMemory.Items.Count)
-                {
-                    listBoxMemory.SelectedIndex = regIndex;
-                }
-            }
-            else if (addrMode == "011") // åŒé‡é—´æ¥è‡ªå¢ @(R)+
-            {
-                int ptrAddress = Convert.ToInt32(MM[regIndex], 2);
-                address = Convert.ToInt32(MM[ptrAddress], 2);
-                value = Convert.ToInt32(MM[address], 2);
-
-                // æ›´æ–°å¯„å­˜å™¨
-                int newRegValue = Convert.ToInt32(MM[regIndex], 2) + 1;
-                MM[regIndex] = DecToBin(newRegValue);
-                regTextBoxes[regIndex].Text = string.Format("{0:X4}", newRegValue);
-                if (regIndex < 256)
-                {
-                    listBoxMemory.Items[regIndex] = regIndex.ToString("X4") + ":" + Convert.ToString(newRegValue & 0xFF, 2).PadLeft(8, '0');
-                }
-                if (regIndex < listBoxMemory.Items.Count)
-                {
-                    listBoxMemory.SelectedIndex = regIndex;
-                }
-            }
-            else if (addrMode == "100") // å˜å€ X(R)
-            {
-                address = Convert.ToInt32(MM[regIndex], 2) + X;
-                value = Convert.ToInt32(MM[address], 2);
-                PC += 2;
-                textBox_PC.Text = string.Format("{0:X4}", PC);
-            }
-            // æ·»åŠ å¯„å­˜å™¨æ›´æ–°
-            if (addrMode == "010" || addrMode == "011")
-            {
-                textBox_LT.Text = regTextBoxes[regIndex].Text; // è‡ªå¢å€¼->LT
-            }
-            if (addrMode == "001" || addrMode == "100")
-            {
-                textBox_LA.Text = string.Format("{0:X4}", address); // åœ°å€->LA
-            }
-
-            return (value, address);
-        }
-
-        public string DecToBin(int decimalNum)
-        {
-            string binaryNum = Convert.ToString(decimalNum & 0xFF, 2); // ç¡®ä¿åªå–ä½8ä½
-            return binaryNum.PadLeft(8, '0'); // ä¿è¯è¿”å›8ä½
-        }
-
-        private void btnQuickStart_Click(object sender, EventArgs e)
-        {
-            FileStream fs2 = new FileStream("è¿è¡Œè¿‡ç¨‹.txt", FileMode.Append, FileAccess.Write);
-            StreamWriter sw1 = new StreamWriter(fs2);
-            sw1.WriteLine("å¼€å§‹æ‰§è¡Œæ±‡ç¼–æŒ‡ä»¤");
-            sw1.Close();
-            fs2.Close();
-            btnOneStep_Click(this, e);
-            while (lzlabel_finish.Text != "å·²æ‰§è¡Œå®Œæ¯•ï¼")
-            {
-                btnOneStep_Click(this, e);
-            }
-        }
-
-        private void btnClear_Click(object sender, EventArgs e)
-        {
-            // åœæ­¢è‡ªåŠ¨æ‰§è¡Œ
-            autoTimer.Stop();
-            isAutoExecuting = false;
-
-            // è°ƒç”¨ç°æœ‰çš„é‡ç½®åŠŸèƒ½
-            ResetData();
-
-            // æ¸…ç©ºæŒ‡ä»¤ç›¸å…³æ§ä»¶
-            listBoxAssemInst.Items.Clear();
-            listBoxMachineInst.Items.Clear();
-            listBoxInstMemory.Items.Clear();
-
-            // é‡ç½®æ‰§è¡ŒçŠ¶æ€
-            times = 0;
-            timeso = 0;
-            circle = 0;
-            PC = 32;
-            textBox_PC.Text = "0020";
-
-            // æ¸…ç©ºå¾®æŒ‡ä»¤æ˜¾ç¤º
-            textBoxMicroInst.Clear();
-
-            // æ¸…é™¤å®Œæˆæç¤º
-            lzlabel_finish.Text = " ";
-
-            // è®°å½•æ“ä½œæ—¥å¿—
-            FileStream fs2 = new FileStream("è¿è¡Œè¿‡ç¨‹.txt", FileMode.Append, FileAccess.Write);
-            StreamWriter sw1 = new StreamWriter(fs2);
-            sw1.WriteLine("æ¸…ç©ºæ‰€æœ‰æŒ‡ä»¤å’ŒçŠ¶æ€");
-            sw1.Close();
-            fs2.Close();
-            btnAutoStart.Enabled = false;
-            btnOneStep.Enabled = false;
-            btnReset.Enabled = false;
-            btnQuickStart.Enabled = false;
-            btnClear.Enabled = false;
-        }
-
-        // åœ¨ç±»ä¸­æ·»åŠ æ£€æŸ¥æŒ‡ä»¤æœ‰æ•ˆæ€§çš„æ–¹æ³•
-        private bool IsInstructionValid(string instruction)
-        {
-            // åˆ†å‰²æŒ‡ä»¤å­—ç¬¦ä¸²è·å–æ“ä½œç 
-            string[] parts = instruction.Split(new char[] { ' ', ',', 'ï¼Œ' }, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length == 0) return false;
-
-            string opcode = parts[0].ToUpper();
-            return s1.Contains(opcode);
-        }
-
-        private void UpdateLATemp(string addrMode)
-        {
-            if (addrMode == "001" || addrMode == "100")
-            {
-                textBox_LA.Text = textBox_BUS.Text;
-                HighlightControl(textBox_LA);
-            }
-            if (addrMode == "011")
-            {
-                textBox_TEMP.Text = textBox_BUS.Text;
-                HighlightControl(textBox_TEMP);
-            }
-        }
-
-
-        // åœ¨ç±»çº§åˆ«æ·»åŠ å­—å…¸è·Ÿè¸ªæ¯ä¸ªæ§ä»¶çš„å–æ¶ˆæ ‡è®°
-        private readonly Dictionary<Control, CancellationTokenSource> highlightTokens =
-            new Dictionary<Control, CancellationTokenSource>();
-
-        private async void HighlightControl(Control control)
-        {
-            if (control == null || control.IsDisposed)
-                return;
-
-            // å–æ¶ˆè¯¥æ§ä»¶ä¹‹å‰çš„æœªå®Œæˆé«˜äº®ä»»åŠ¡
-            if (highlightTokens.TryGetValue(control, out var existingCts))
-            {
-                existingCts.Cancel();
-                highlightTokens.Remove(control);
-            }
-
-            var cts = new CancellationTokenSource();
-            highlightTokens[control] = cts;
-
-            Color originalColor = control.BackColor;
-
-            try
-            {
-                // ç¡®ä¿åœ¨UIçº¿ç¨‹æ›´æ–°
-                if (control.InvokeRequired)
-                {
-                    control.Invoke((Action)(() => control.BackColor = Color.SkyBlue));
-                }
-                else
-                {
-                    control.BackColor = Color.SkyBlue;
-                }
-
-                // å¼‚æ­¥ç­‰å¾…æ—¶å…è®¸å–æ¶ˆ
-                await Task.Delay(300, cts.Token).ConfigureAwait(true);
-
-                if (cts.IsCancellationRequested || control.IsDisposed)
-                    return;
-
-                // æ¢å¤é¢œè‰²ï¼ˆç¡®ä¿åœ¨UIçº¿ç¨‹ï¼‰
-                if (control.InvokeRequired)
-                {
-                    control.Invoke((Action)(() => control.BackColor = originalColor));
-                }
-                else
-                {
-                    control.BackColor = originalColor;
-                }
-            }
-            catch (TaskCanceledException)
-            {
-                // ä»»åŠ¡è¢«å–æ¶ˆæ˜¯æ­£å¸¸æƒ…å†µ
-            }
-            catch (Exception ex) when (ex is ObjectDisposedException || ex is InvalidOperationException)
-            {
-                // å®‰å…¨å¿½ç•¥æ§ä»¶å·²é‡Šæ”¾çš„å¼‚å¸¸
-            }
-            finally
-            {
-                // æ¸…ç†èµ„æº
-                if (highlightTokens.ContainsKey(control))
-                    highlightTokens.Remove(control);
-                cts.Dispose();
-            }
         }
 
     }
