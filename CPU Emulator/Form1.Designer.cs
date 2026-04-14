@@ -489,11 +489,11 @@
             this.groupBoxGenericRegister.Controls.Add(this.label8);
             this.groupBoxGenericRegister.Controls.Add(this.label9);
             this.groupBoxGenericRegister.Font = new System.Drawing.Font("宋体", 12F);
-            this.groupBoxGenericRegister.Location = new System.Drawing.Point(35, 11);
+            this.groupBoxGenericRegister.Location = new System.Drawing.Point(12, 11);
             this.groupBoxGenericRegister.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.groupBoxGenericRegister.Name = "groupBoxGenericRegister";
             this.groupBoxGenericRegister.Padding = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.groupBoxGenericRegister.Size = new System.Drawing.Size(323, 310);
+            this.groupBoxGenericRegister.Size = new System.Drawing.Size(323, 270);
             this.groupBoxGenericRegister.TabIndex = 47;
             this.groupBoxGenericRegister.TabStop = false;
             this.groupBoxGenericRegister.Text = "通用寄存器组";
@@ -517,11 +517,11 @@
             this.groupBoxOtherRegister.Controls.Add(this.label20);
             this.groupBoxOtherRegister.Controls.Add(this.label23);
             this.groupBoxOtherRegister.Controls.Add(this.label24);
-            this.groupBoxOtherRegister.Location = new System.Drawing.Point(12, 355);
+            this.groupBoxOtherRegister.Location = new System.Drawing.Point(12, 285);
             this.groupBoxOtherRegister.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.groupBoxOtherRegister.Name = "groupBoxOtherRegister";
             this.groupBoxOtherRegister.Padding = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.groupBoxOtherRegister.Size = new System.Drawing.Size(355, 310);
+            this.groupBoxOtherRegister.Size = new System.Drawing.Size(343, 282);
             this.groupBoxOtherRegister.TabIndex = 48;
             this.groupBoxOtherRegister.TabStop = false;
             this.groupBoxOtherRegister.Text = "其他寄存器";
@@ -697,7 +697,7 @@
             this.listBoxMicroInst.Location = new System.Drawing.Point(1083, 75);
             this.listBoxMicroInst.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.listBoxMicroInst.Name = "listBoxMicroInst";
-            this.listBoxMicroInst.Size = new System.Drawing.Size(396, 289);
+            this.listBoxMicroInst.Size = new System.Drawing.Size(734, 289);
             this.listBoxMicroInst.TabIndex = 0;
             // 
             // textBox_InstValue
@@ -796,7 +796,7 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.White;
-            this.ClientSize = new System.Drawing.Size(1792, 1055);
+            this.ClientSize = new System.Drawing.Size(1829, 1055);
             this.Controls.Add(this.label13);
             this.Controls.Add(this.btnManualExe);
             this.Controls.Add(this.textBoxManualExe);

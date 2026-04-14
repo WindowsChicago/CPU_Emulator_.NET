@@ -16,7 +16,7 @@ namespace CPU_Emulator
 
     public partial class Form1 : Form
     {
-        String[] MM = new string[9999];   //主存
+        String[] MM = new string[65536];   //主存
         int PC = 32;                    //16进制的1000，PC从1000开始
         int X;                            //变址寻址的位移量  /*HSVNZC*/
         string[] s1 = { "NOP", "ADD", "SUB", "MUL", "INC", "DEC", "NEG", "JMP", "JC", "MOV", "LDI", "LD", "ST" };
@@ -30,12 +30,17 @@ namespace CPU_Emulator
 
         private void Form1_Load(object sender, EventArgs e)
         {
-            for (int count = 0; count < 256; count++)    //将“内存”全格式化为00
+            // 初始化全部65536个存储单元
+            for (int count = 0; count < 65536; count++)
             {
                 MM[count] = "00000000";
-                listBoxMemory.Items.Add(count.ToString("X4") + ":" + "00");
+                // 只在前256项添加到列表框（避免性能问题）
+                if (count < 256)
+                {
+                    listBoxMemory.Items.Add(count.ToString("X4") + ":" + "00");
+                }
             }
-            textBox_PC.Text = string.Format("{0:X4}", PC); //初始化PC显示框
+            textBox_PC.Text = string.Format("{0:X4}", PC);
         }
 
         /*---------------- 汇编指令和机器指令同步选中状态------------------*/
@@ -995,7 +1000,7 @@ namespace CPU_Emulator
                     else i.Text = "0000";
                 }
             }
-            for (int count = 0; count < 9999; count++)         //将“内存”全格式化为0F
+            for (int count = 0; count < 65536; count++)//将“内存”全格式化为0F
             {
                 MM[count] = "00000000";
             }
@@ -1004,17 +1009,25 @@ namespace CPU_Emulator
             listBoxMachineInst.SelectedIndex = 0;
             textBoxMemUnit.Text = null;
             listBoxMicroInst.Items.Clear();
+
+            // 清空并重新添加前256项到列表框
+            listBoxMemory.Items.Clear();
+            for (int count = 0; count < 256; count++)
+            {
+                listBoxMemory.Items.Add(count.ToString("X4") + ":" + "00");
+            }
+            /*
             for (int count = 0; count < 256; count++)    //将“内存”全格式化为00
             {
                 MM[count] = "00000000";
                 listBoxMemory.Items.Add(count.ToString("X4") + ":" + "00");
-            }
+            }*/
             times = 0;
             circle = 0;
             PC = 32;
         }
         /*************十进制转二进制并补零至8位****************/
-        public string DecToBin(int decimalNum)
+        /*public string DecToBin(int decimalNum)
         {
             string binaryNum = Convert.ToString(decimalNum, 2);
             int n = binaryNum.Length;
@@ -1026,6 +1039,11 @@ namespace CPU_Emulator
                 }
             }
             return binaryNum;
+        }*/
+        public string DecToBin(int decimalNum)
+        {
+            string binaryNum = Convert.ToString(decimalNum & 0xFF, 2); // 确保只取低8位
+            return binaryNum.PadLeft(8, '0'); // 保证返回8位
         }
 
         /*************打开汇编指令文件****************/
@@ -1230,7 +1248,7 @@ namespace CPU_Emulator
                                     LDI_NUM = '0' + LDI_NUM;
                                 }
                             }
-                            String[] ApartOfMacCode = MachineCode[2].Split(new char[] { ' ' });
+                            //String[] ApartOfMacCode = MachineCode[2].Split(new char[] { ' ' });
                             FinMacCode = MachineCode[0] + " 0" + MachineCode[2] + ' ' + LDI_NUM;
                         }
                         if (strArray[0].ToUpper() == "JC")    //LDI和LD的机器码显示为特殊格式
