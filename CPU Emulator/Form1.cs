@@ -40,6 +40,10 @@ namespace CPU_Emulator
                     listBoxMemory.Items.Add(count.ToString("X4") + ":" + "00000000");
                 }
             }
+
+            // 初始化指令存储器显示
+            listBoxInstMemory.Items.Clear();
+
             textBox_PC.Text = string.Format("{0:X4}", PC);
         }
         /******************通用复位函数****************/
@@ -420,7 +424,9 @@ namespace CPU_Emulator
                         int adr_dec = Convert.ToInt32(MM[num1], 2);
                         num1_in_MM = MM[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
+
+                        //存在问题，这里没有转化为二进制
+                        //listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
                         MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                     }
@@ -431,7 +437,7 @@ namespace CPU_Emulator
                         adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
                         num1_in_MM = MM[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
+                       // listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
                         MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                     }
@@ -445,80 +451,71 @@ namespace CPU_Emulator
                         textBox_PC.Text = string.Format("{0:X4}", PC);
                     }
 
-                    if (strArray[3] == "000")                        //目的操作数 R
+                    if (strArray[3] == "000") // 目的操作数：寄存器直接寻址
                     {
                         MM[num2] = DecToBin(num1_num);
-                        //listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
-                        // 修改这里：十六进制 -> 二进制
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
+                        // 修复：使用DecToBin确保显示8位二进制
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + DecToBin(num1_num);
                         textBoxes[num2].Text = string.Format("{0:X4}", num1_num);
                         num = num1_num;
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
-                    else if (strArray[3] == "001")                   //目的操作数(R)
+                    else if (strArray[3] == "001") // 目的操作数：寄存器间接寻址
                     {
                         int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        MM[adr_dec] = Convert.ToString(num1_num, 2);
-                        //listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
-                        // 修改这里：十六进制 -> 二进制
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
+                        MM[adr_dec] = DecToBin(num1_num);
+                        // 修复：使用DecToBin确保显示8位二进制
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + DecToBin(num1_num);
                         num = num1_num;
                         textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
-                    else if (strArray[3] == "010")                  //目的操作数(R)+
+                    else if (strArray[3] == "010") // 目的操作数：寄存器间接自增
                     {
                         int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        MM[adr_dec] = Convert.ToString(num1_num, 2);
-                        num = num1_num;
+                        // 更新寄存器（自增）
+                        int newRegValue = Convert.ToInt32(MM[num2], 2) + 1;
+                        MM[num2] = DecToBin(newRegValue);
+                        textBoxes[num2].Text = string.Format("{0:X4}", newRegValue);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        //listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
-                        // 修改这里：十六进制 -> 二进制
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
-                        textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
-                        if (adr_dec < 8)
+                        if (num2 < 256)
                         {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
+                            // 修复：寄存器值更新后也要显示为二进制
+                            listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + DecToBin(newRegValue);
                         }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "011")                  //目的操作数@(R)+
-                    {
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2);
-                        MM[adr_dec] = Convert.ToString(num1_num, 2);
+
+                        MM[adr_dec] = DecToBin(num1_num);
+                        // 修复：使用DecToBin确保显示8位二进制
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + DecToBin(num1_num);
+
                         num = num1_num;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        //listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
-                        // 修改这里：十六进制 -> 二进制
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                         textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
+
                     }
-                    else if (strArray[3] == "100")                  //目的操作数X(R)
+                    else if (strArray[3] == "011") // 目的操作数：双重间接自增
+                    {
+                        int adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2);
+                        MM[adr_dec] = DecToBin(num1_num);
+                        // 修复：使用DecToBin确保显示8位二进制
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + DecToBin(num1_num);
+
+                        // 更新寄存器（自增）
+                        int newRegValue = Convert.ToInt32(MM[num2], 2) + 1;
+                        MM[num2] = DecToBin(newRegValue);
+                        textBoxes[num2].Text = string.Format("{0:X4}", newRegValue);
+                        if (num2 < 256)
+                        {
+                            // 修复：寄存器值更新后也要显示为二进制
+                            listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + DecToBin(newRegValue);
+                        }
+                    }
+                    else if (strArray[3] == "100") // 目的操作数：变址寻址
                     {
                         int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
-                        MM[adr_dec] = Convert.ToString(num1_num, 2);
-                       // listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
-                        // 修改这里：十六进制 -> 二进制
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + Convert.ToString(num1_num & 0xFF, 2).PadLeft(8, '0');
-                        num = num1_num;
-                        PC += 2;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                        textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                        MM[adr_dec] = DecToBin(num1_num);
+                        // 修复：使用DecToBin确保显示8位二进制
+                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + DecToBin(num1_num);
                     }
                 }
 
@@ -1036,8 +1033,12 @@ namespace CPU_Emulator
                     if (strArray[0].ToUpper() == "NOP")      //NOP的机器码
                         FinMacCode = "0000 0000 0000 0000";
                     listBoxMachineInst.Items.Add(FinMacCode);
-                    textBox_InstAddr.AppendText(string.Format("{0:X4}", (2 * i + 32)) + "\n");
-                    textBox_InstValue.AppendText(FinMacCode.Replace(" ", "") + "\n");
+                    //textBox_InstAddr.AppendText(string.Format("{0:X4}", (2 * i + 32)) + "\n");
+                   // textBox_InstValue.AppendText(FinMacCode.Replace(" ", "") + "\n");
+                    // 替换原来的textBox_InstAddr和textBox_InstValue的添加代码
+                    string instAddr = string.Format("{0:X4}", (2 * i + 32));
+                    string instValue = FinMacCode.Replace(" ", "");
+                    listBoxInstMemory.Items.Add(instAddr + ":" + instValue);
                 }
             }
         }
@@ -1924,9 +1925,14 @@ namespace CPU_Emulator
                     FinMacCode = "0000 0000 0000 0000";
 
                 listBoxMachineInst.Items.Add(FinMacCode);
-                textBox_InstAddr.AppendText(string.Format("{0:X4}", (2 * listBoxAssemInst.Items.Count + 32)) + "\n");
-                textBox_InstValue.AppendText(FinMacCode.Replace(" ", "") + "\n");
+               // textBox_InstAddr.AppendText(string.Format("{0:X4}", (2 * listBoxAssemInst.Items.Count + 32)) + "\n");
+               //textBox_InstValue.AppendText(FinMacCode.Replace(" ", "") + "\n");
+                // 替换原来的textBox_InstAddr和textBox_InstValue的添加代码
+                string instAddr = string.Format("{0:X4}", (2 * listBoxAssemInst.Items.Count + 32));
+                string instValue = FinMacCode.Replace(" ", "");
+                listBoxInstMemory.Items.Add(instAddr + ":" + instValue);
                 textBoxManualExe.Clear();
+
             }
         }
 

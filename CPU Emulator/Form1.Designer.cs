@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
             this.lzlabel_finish = new System.Windows.Forms.Label();
             this.label18 = new System.Windows.Forms.Label();
             this.textBoxMemUnit = new System.Windows.Forms.TextBox();
@@ -78,14 +79,13 @@
             this.label24 = new System.Windows.Forms.Label();
             this.listBoxMemory = new System.Windows.Forms.ListBox();
             this.listBoxMicroInst = new System.Windows.Forms.ListBox();
-            this.textBox_InstValue = new System.Windows.Forms.TextBox();
-            this.textBox_InstAddr = new System.Windows.Forms.TextBox();
             this.label15 = new System.Windows.Forms.Label();
             this.label17 = new System.Windows.Forms.Label();
             this.label25 = new System.Windows.Forms.Label();
             this.textBoxManualExe = new System.Windows.Forms.TextBox();
             this.btnManualExe = new System.Windows.Forms.Button();
             this.label13 = new System.Windows.Forms.Label();
+            this.listBoxInstMemory = new System.Windows.Forms.ListBox();
             this.groupBoxGenericRegister.SuspendLayout();
             this.groupBoxOtherRegister.SuspendLayout();
             this.SuspendLayout();
@@ -700,33 +700,11 @@
             this.listBoxMicroInst.Size = new System.Drawing.Size(396, 289);
             this.listBoxMicroInst.TabIndex = 0;
             // 
-            // textBox_InstValue
-            // 
-            this.textBox_InstValue.BackColor = System.Drawing.SystemColors.HighlightText;
-            this.textBox_InstValue.ForeColor = System.Drawing.SystemColors.WindowText;
-            this.textBox_InstValue.Location = new System.Drawing.Point(748, 472);
-            this.textBox_InstValue.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.textBox_InstValue.Multiline = true;
-            this.textBox_InstValue.Name = "textBox_InstValue";
-            this.textBox_InstValue.Size = new System.Drawing.Size(225, 346);
-            this.textBox_InstValue.TabIndex = 34;
-            // 
-            // textBox_InstAddr
-            // 
-            this.textBox_InstAddr.BackColor = System.Drawing.SystemColors.HighlightText;
-            this.textBox_InstAddr.ForeColor = System.Drawing.SystemColors.WindowText;
-            this.textBox_InstAddr.Location = new System.Drawing.Point(683, 472);
-            this.textBox_InstAddr.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.textBox_InstAddr.Multiline = true;
-            this.textBox_InstAddr.Name = "textBox_InstAddr";
-            this.textBox_InstAddr.Size = new System.Drawing.Size(48, 346);
-            this.textBox_InstAddr.TabIndex = 37;
-            // 
             // label15
             // 
             this.label15.AutoSize = true;
             this.label15.Font = new System.Drawing.Font("宋体", 12F);
-            this.label15.Location = new System.Drawing.Point(673, 431);
+            this.label15.Location = new System.Drawing.Point(673, 450);
             this.label15.Margin = new System.Windows.Forms.Padding(5, 0, 5, 0);
             this.label15.Name = "label15";
             this.label15.Size = new System.Drawing.Size(109, 20);
@@ -775,7 +753,7 @@
             this.btnManualExe.Name = "btnManualExe";
             this.btnManualExe.Size = new System.Drawing.Size(92, 40);
             this.btnManualExe.TabIndex = 61;
-            this.btnManualExe.Text = "执行";
+            this.btnManualExe.Text = "输入";
             this.btnManualExe.UseVisualStyleBackColor = false;
             this.btnManualExe.Click += new System.EventHandler(this.btnManualExe_Click);
             // 
@@ -791,12 +769,22 @@
             this.label13.TabIndex = 62;
             this.label13.Text = "输入汇编指令：";
             // 
+            // listBoxInstMemory
+            // 
+            this.listBoxInstMemory.FormattingEnabled = true;
+            this.listBoxInstMemory.ItemHeight = 15;
+            this.listBoxInstMemory.Location = new System.Drawing.Point(677, 485);
+            this.listBoxInstMemory.Name = "listBoxInstMemory";
+            this.listBoxInstMemory.Size = new System.Drawing.Size(307, 319);
+            this.listBoxInstMemory.TabIndex = 63;
+            // 
             // Form1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.White;
-            this.ClientSize = new System.Drawing.Size(1792, 1055);
+            this.ClientSize = new System.Drawing.Size(1832, 1055);
+            this.Controls.Add(this.listBoxInstMemory);
             this.Controls.Add(this.label13);
             this.Controls.Add(this.btnManualExe);
             this.Controls.Add(this.textBoxManualExe);
@@ -805,9 +793,7 @@
             this.Controls.Add(this.label17);
             this.Controls.Add(this.label15);
             this.Controls.Add(this.listBoxMicroInst);
-            this.Controls.Add(this.textBox_InstAddr);
             this.Controls.Add(this.btnReset);
-            this.Controls.Add(this.textBox_InstValue);
             this.Controls.Add(this.btnOneStep);
             this.Controls.Add(this.btnAutoStart);
             this.Controls.Add(this.btnOpenFile);
@@ -822,6 +808,7 @@
             this.Controls.Add(this.label1);
             this.Controls.Add(this.listBoxMachineInst);
             this.Controls.Add(this.listBoxAssemInst);
+            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.Name = "Form1";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
@@ -887,14 +874,13 @@
         private System.Windows.Forms.TextBox textBox_DR;
         private System.Windows.Forms.ListBox listBoxMemory;
         private System.Windows.Forms.ListBox listBoxMicroInst;
-        private System.Windows.Forms.TextBox textBox_InstValue;
-        private System.Windows.Forms.TextBox textBox_InstAddr;
         private System.Windows.Forms.Label label15;
         private System.Windows.Forms.Label label17;
         private System.Windows.Forms.Label label25;
         private System.Windows.Forms.TextBox textBoxManualExe;
         private System.Windows.Forms.Button btnManualExe;
         private System.Windows.Forms.Label label13;
+        private System.Windows.Forms.ListBox listBoxInstMemory;
     }
 }
 
