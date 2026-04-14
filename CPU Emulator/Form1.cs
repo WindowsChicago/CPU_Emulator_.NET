@@ -1016,7 +1016,7 @@ namespace CPU_Emulator
         //FT
         public String FT_MicroInst(string str1)
         {
-            string FT = "FT:\r\nPC->BUS,BUS->MAR,READ,CLEAR LA,1->C0,ADD,ALU->LT\r\n" + "LT->BUS,BUS->PC,WAIT\r\n" + "MDR->BUS,BUS->IR\r\n" + "n1->ST\r\n";
+            string FT = "FT:\r\nPC->BUS,BUS->MAR,READ\r\nCLEAR LA,1->C0,ADD,ALU->LT\r\n" + "LT->BUS,BUS->PC,WAIT\r\n" + "MDR->BUS,BUS->IR\r\n" + "n1->ST\r\n";
             if (str1 == "0000" || str1 == "1010" || str1 == "1001" || str1 == "0111" || str1 == "1000")
                 FT = FT.Replace("1->ST", "1->ET");
             if (str1 == "0100" || str1 == "0110" || str1 == "0101")
@@ -1046,7 +1046,7 @@ namespace CPU_Emulator
             }
             if (str2 == "001")
             {
-                ST = "R0→BUS,BUS→MAR,READ,WAIT,MDR→BUS,BUS→LA,1→DT\r\n";
+                ST = "R0→BUS,BUS→MAR,READ,WAIT\r\nMDR→BUS,BUS→LA,1→DT\r\n";
                 if (str3 == "001")
                     ST = ST.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1064,7 +1064,7 @@ namespace CPU_Emulator
             }
             if (str2 == "010")
             {
-                ST = "R0→BUS,BUS→MAR,READ,CLEALA,1→C0,ADD,ALU→LT,LT→BUS,BUS→R0,WAIT,MDR→BUS,BUS→SR,1→DT\r\n";
+                ST = "R0→BUS,BUS→MAR,READ,CLEAR LA\r\n1→C0,ADD,ALU→LT,LT→BUS,BUS→R0,WAIT\r\nMDR→BUS,BUS→SR,1→DT\r\n";
                 if (str3 == "001")
                     ST = ST.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1082,8 +1082,8 @@ namespace CPU_Emulator
             }
             if (str2 == "011")
             {
-                ST = "R0→BUS,BUS→MAR,READ,CLEARLA,1→C0,ADD,ALU→LT,LT→BUS,BUS→R0,WAIT,MDR→BUS,BUS→TEMP,1→ST,";
-                ST += "TEMP→BUS,BUS→MAR,READ,WAIT,MDR→BUS,BUS→DR,1→DT\r\n";
+                ST = "R0→BUS,BUS→MAR,READ,CLEAR LA\r\n1→C0,ADD,ALU→LT,LT→BUS,BUS→R0,WAIT\r\nMDR→BUS,BUS→TEMP,1→ST,\r\n";
+                ST += "TEMP→BUS,BUS→MAR,READ,WAIT\r\nMDR→BUS,BUS→DR,1→DT\r\n";
                 if (str3 == "001")
                     ST = ST.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1101,8 +1101,8 @@ namespace CPU_Emulator
             }
             if (str2 == "100")
             {
-                ST = "PC→BUS,BUS→MAR,READ,CLEARLA,1→C0,ADD,ALU→LT,LT→BUS,BUS→PC,WAIT,MDR→BUS,BUS→LA,1→ST,";
-                ST += "R1→BUS,ADD,ALU→LT,LT→BUS,BUS→MAR,READ,WAIT,MDR→BUS,BUS→LA,1→DT\r\n";
+                ST = "PC→BUS,BUS→MAR,READ,CLEAR LA\r\n1→C0,ADD,ALU→LT,LT→BUS,BUS→PC,WAIT\r\nMDR→BUS,BUS→LA,1→ST,";
+                ST += "R1→BUS,ADD,ALU→LT,LT→BUS,BUS→MAR,READ\r\nWAIT,MDR→BUS,BUS→LA,1→DT\r\n";
                 if (str3 == "001")
                     ST = ST.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1144,7 +1144,7 @@ namespace CPU_Emulator
             }
             if (str2 == "001")
             {
-                DT = "R0→BUS,BUS→MAR,READ,WAIT,MDR→BUS,BUS→LA,1→ET\r\n";
+                DT = "R0→BUS,BUS→MAR,READ\r\nWAIT,MDR→BUS,BUS→LA,1→ET\r\n";
                 if (str3 == "001")
                     DT = DT.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1162,7 +1162,7 @@ namespace CPU_Emulator
             }
             if (str2 == "010")
             {
-                DT = "R0→BUS,BUS→MAR,READ,CLEALA,1→C0,ADD,ALU→LT,LT→BUS,BUS→R0,WAIT,MDR→BUS,BUS→SR,1→ET\r\n";
+                DT = "R0→BUS,BUS→MAR,READ,CLEAR LA\r\n1→C0,ADD,ALU→LT,LT→BUS,BUS→R0,WAIT\r\nMDR→BUS,BUS→SR,1→ET\r\n";
                 if (str3 == "001")
                     DT = DT.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1180,8 +1180,8 @@ namespace CPU_Emulator
             }
             if (str2 == "011")
             {
-                DT = "R0→BUS,BUS→MAR,READ,CLEAR LA,1→C0,ADD,ALU→LT,LT→BUS,BUS→R0,WAIT,MDR→BUS,BUS→TEMP,1→DT,";
-                DT += "TEMP→BUS,BUS→MAR,READ,WAIT,MDR→BUS,BUS→DR,1→ET\r\n";
+                DT = "R0→BUS,BUS→MAR,READ,CLEAR LA\r\n1→C0,ADD,ALU→LT,LT→BUS,BUS→R0,WAIT\r\nMDR→BUS,BUS→TEMP,1→DT,";
+                DT += "TEMP→BUS,BUS→MAR,READ,WAIT\r\nMDR→BUS,BUS→DR,1→ET\r\n";
                 if (str3 == "001")
                     DT = DT.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1199,8 +1199,8 @@ namespace CPU_Emulator
             }
             if (str2 == "100")
             {
-                DT = "PC→BUS,BUS→MAR,READ,CLEAR LA,1→C0,ADD,ALU→LT,LT→BUS,BUS→PC,WAIT,MDR→BUS,BUS→LA,1→DT,";
-                DT += "R1→BUS,ADD,ALU→LT,LT→BUS,BUS→MAR,READ,WAIT,MDR→BUS,BUS→LA,1→ET\r\n";
+                DT = "PC→BUS,BUS→MAR,READ,CLEAR LA\r\n1→C0,ADD,ALU→LT,LT→BUS,BUS→PC,WAIT\r\nMDR→BUS,BUS→LA,1→DT,";
+                DT += "R1→BUS,ADD,ALU→LT,LT→BUS,BUS→MAR,READ\r\nWAIT,MDR→BUS,BUS→LA,1→ET\r\n";
                 if (str3 == "001")
                     DT = DT.Replace("R0", "R1");
                 if (str3 == "010")
@@ -1222,15 +1222,15 @@ namespace CPU_Emulator
         {
             string ET = "";
             if (str1 == "0001")//add
-                ET = "SR→BUS,ADD,ALU→LT,LT→BUS,BUS→MDR,WRITE,WAIT,END\r\n";
+                ET = "SR→BUS,ADD,ALU→LT,LT→BUS,BUS→MDR\r\nWRITE,WAIT,END\r\n";
             if (str1 == "0010")//sub
-                ET = "SR→BUS,SUB,ALU→LT,LT→BUS,BUS→MDR,WRITE,WAIT,END\r\n";
+                ET = "SR→BUS,SUB,ALU→LT,LT→BUS,BUS→MDR\r\nWRITE,WAIT,END\r\n";
             if (str1 == "0011")//nul
-                ET = "SR→BUS,MUL,ALU→LT,LT→BUS,BUS→MDR,WRITE,WAIT,END\r\n";
+                ET = "SR→BUS,MUL,ALU→LT,LT→BUS,BUS→MDR\r\nWRITE,WAIT,END\r\n";
             if (str1 == "0100")//inc
-                ET = "DR→BUS,CLEAR LA,1→C0,ADD,ALU→LT,LT→BUS,BUS→MDR,WRITE,WAIT,END\r\n";
+                ET = "DR→BUS,CLEAR LA,1→C0\r\nADD,ALU→LT,LT→BUS,BUS→MDR\r\nWRITE,WAIT,END\r\n";
             if (str1 == "0101")//dbc
-                ET = "DR→BUS,CLEAR LA,1→C0,SUB,ALU→LT,LT→BUS,BUS→MDR,WRITE,WAIT,END\r\n";
+                ET = "DR→BUS,CLEAR LA,1→C0\r\nSUB,ALU→LT,LT→BUS,BUS→MDR\r\nWRITE,WAIT,END\r\n";
             if (str1 == "0110")//neg
                 ET = "DR→BUS,NEG,ALU→LT,LT→BUS,BUS→MDR,WRITE,WAIT,END\r\n";
             if (str1 == "0111")//jmp
@@ -2506,5 +2506,9 @@ namespace CPU_Emulator
             }
         }
 
+        private void textBoxManualExe_TextChanged(object sender, EventArgs e)
+        {
+
+        }
     }
 }
