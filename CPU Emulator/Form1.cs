@@ -19,15 +19,15 @@ namespace CPU_Emulator
         String[] MM = new string[9999];   //主存
         int PC = 32;                    //16进制的1000，PC从1000开始
         int X;                            //变址寻址的位移量  /*HSVNZC*/
-        string[] s1 = { "NOP", "ADD", "SUB", "MUL", "INC", "DEC", "NEC", "JMP", "JC", "MOV", "LDI", "LD", "ST", "", "", "" };
-        string[] s2 = { "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1001", "1010", "1011", "1100", "1101", "1110", "1111" };
+        string[] s1 = { "NOP", "ADD", "SUB", "MUL", "INC", "DEC", "NEG", "JMP", "JC", "MOV", "LDI", "LD", "ST" };
+        string[] s2 = { "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1010", "1110", "1001", "1111" };
         string[] s3 = { "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7" };
         string[] s4 = { "000", "001", "010", "011", "100", "101", "110", "111" };
         public Form1()
         {
-
             InitializeComponent();
         }
+
         private void Form1_Load(object sender, EventArgs e)
         {
             for (int count = 0; count < 256; count++)    //将“内存”全格式化为00
@@ -37,28 +37,35 @@ namespace CPU_Emulator
             }
             textBox_PC.Text = string.Format("{0:X4}", PC); //初始化PC显示框
         }
-        /*---------------- listbox1和listbox2选中同步------------------*/
-        private void listBox1_SelectedIndexChanged(object sender, EventArgs e)
+
+        /*---------------- 汇编指令和机器指令同步选中状态------------------*/
+        private void listBoxAssemInst_SelectedIndexChanged(object sender, EventArgs e)
         {
             listBoxMachineInst.SelectedIndex = listBoxAssemInst.SelectedIndex;
         }
-        private void listBox2_SelectedIndexChanged(object sender, EventArgs e)
+        private void listBoxMachineInst_SelectedIndexChanged(object sender, EventArgs e)
         {
             listBoxAssemInst.SelectedIndex = listBoxMachineInst.SelectedIndex;
         }
+
+        //设置PSW寄存器
         private void Setpsw(int v, int c, int n, int z)
         {
             textBox_PSW.Text = "     " + v + "    " + c + "    " + n + "    " + z;
         }
+
         /*------------------------运算方法---------------------------*/
-        private void operation(int i)
+        private void Operation(int i)
         {
             if (i > listBoxAssemInst.Items.Count - 1)
             {
                 return;
             }
+
             X = PC;
+
             TextBox[] textBoxes = new TextBox[] { textBox_R0, textBox_R1, textBox_R2, textBox_R3, textBox_R4, textBox_R5, textBox_R6, textBox_R7 };
+
             listBoxAssemInst.SelectedIndex = i;
             listBoxMachineInst.SelectedIndex = i;
             string temp = listBoxMachineInst.Items[i].ToString();
@@ -70,12 +77,14 @@ namespace CPU_Emulator
             int c = hsvnzc[10] - 48;
             int n = hsvnzc[15] - 48;
             int z = hsvnzc[20] - 48;
-            if (strArray[0] != "1010" && strArray[0] != "1011" && strArray[0] != "0000") //不适用于LDI/LD/NOP
+
+            if (strArray[0] != "1110" && strArray[0] != "1001" && strArray[0] != "0000") //不适用于LDI/LD/NOP
             {
                 int num1 = Convert.ToInt32(strArray[2], 2);               //源操作数寄存器 索引值，方便操作数组
                 int num1_num = Convert.ToInt32(textBoxes[num1].Text, 16); //源寄存器显示框 16进制数值的 10进制表示
                 int num2 = Convert.ToInt32(strArray[4], 2);               //目的操作数寄存器 索引值，方便操作数组
                 int num2_num = Convert.ToInt32(textBoxes[num2].Text, 16); //目的寄存器显示框 16进制数值的 10进制表示
+
                 /*------------ ADD -----------------*/
                 if (strArray[0] == "0001")
                 {
@@ -93,7 +102,7 @@ namespace CPU_Emulator
                         num1_in_MM = MM[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);      //得到源操作数
                         listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                     }
                     else if (strArray[1] == "011")                       //源操作数@(R)+
@@ -104,7 +113,7 @@ namespace CPU_Emulator
                         num1_in_MM = MM[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
                         listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                     }
                     else if (strArray[1] == "100")                      //源操作数X(R)
@@ -120,7 +129,7 @@ namespace CPU_Emulator
                     if (strArray[3] == "000")                            //目的操作数 R
                     {
                         num = num2_num + num1_num;
-                        MM[num2] = DecimalToBinary(num);
+                        MM[num2] = DecToBin(num);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
                         textBox_BUS.Text = string.Format("{0:X4}", num);
@@ -132,7 +141,7 @@ namespace CPU_Emulator
                         num2_in_MM = MM[adr_dec];
                         num2_num = Convert.ToInt32(num2_in_MM, 2); //得到目的操作数
                         num = num2_num + num1_num;
-                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[adr_dec] = DecToBin(num);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         if (adr_dec < 8)
                         {
@@ -149,8 +158,8 @@ namespace CPU_Emulator
                         num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
                         num = num2_num + num1_num;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecimalToBinary(num);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecToBin(num);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                         if (adr_dec < 8)
@@ -158,7 +167,6 @@ namespace CPU_Emulator
                             textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
                         }
                         textBox_BUS.Text = String.Format("{0:X4}", num);
-
                     }
                     else if (strArray[3] == "011")                       //目的操作数@(R)+
                     {
@@ -169,8 +177,8 @@ namespace CPU_Emulator
                         num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
                         num = num2_num + num1_num;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecimalToBinary(num);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecToBin(num);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                         if (adr_dec < 8)
@@ -186,7 +194,7 @@ namespace CPU_Emulator
                         num2_in_MM = MM[adr_dec];
                         num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
                         num = num2_num + num1_num;
-                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[adr_dec] = DecToBin(num);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         PC += 2;
                         textBox_PC.Text = string.Format("{0:X4}", PC);
@@ -196,42 +204,28 @@ namespace CPU_Emulator
                         }
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
-                    if (num < 0)
-                    {
-                        n = 1;
-                    }
-                    else
-                    {
-                        n = 0;
-                    }
-                    if (num == 0)
-                    {
-                        z = 1;
-                    }
-                    else
-                    {
-                        z = 0;
-                    }
-                    if (num > 127 && num < -128)
-                    {
-                        v = 1;
-                    }
-                    else
-                    {
-                        v = 0;
-                    }
-                    if (num > 255)
-                    {
-                        c = 1;
-                        num -= 256;
-                    }
-                    else
-                    {
-                        c = 0;
-                    }
-                    Setpsw(v, c, n, z);
 
+                    //NZVC判断
+                    if (num < 0)
+                    {n = 1;}
+                    else
+                    {n = 0;}
+                    if (num == 0)
+                    {z = 1;}
+                    else
+                    { z = 0; }
+                    if (num > 127 && num < -128)
+                    {v = 1; }
+                    else
+                    {v = 0; }
+                    if (num > 255)
+                    {c = 1;
+                        num -= 256;}
+                    else
+                    {c = 0;}
+                    Setpsw(v, c, n, z);
                 }
+
                 /*---------------- SUB ----------------------*/
                 else if (strArray[0] == "0010")
                 {
@@ -249,7 +243,7 @@ namespace CPU_Emulator
                         num1_in_MM = MM[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
                         listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                     }
                     else if (strArray[1] == "011")                      //源操作数@(R)+
@@ -260,7 +254,7 @@ namespace CPU_Emulator
                         num1_in_MM = MM[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
                         listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                     }
                     else if (strArray[1] == "100")                      //源操作数X(R)
@@ -276,7 +270,7 @@ namespace CPU_Emulator
                     if (strArray[3] == "000")                           //目的操作数 R
                     {
                         num = num2_num - num1_num;
-                        MM[num2] = DecimalToBinary(num);
+                        MM[num2] = DecToBin(num);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
                         textBox_BUS.Text = String.Format("{0:X4}", num);
@@ -288,7 +282,7 @@ namespace CPU_Emulator
                         num2_in_MM = MM[adr_dec];
                         num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
                         num = num2_num - num1_num;
-                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[adr_dec] = DecToBin(num);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         if (adr_dec < 8)
                         {
@@ -304,8 +298,8 @@ namespace CPU_Emulator
                         num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
                         num = num2_num - num1_num;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecimalToBinary(num);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecToBin(num);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                         if (adr_dec < 8)
@@ -323,8 +317,8 @@ namespace CPU_Emulator
                         num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
                         num = num2_num - num1_num;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecimalToBinary(num);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecToBin(num);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                         if (adr_dec < 8)
@@ -340,7 +334,7 @@ namespace CPU_Emulator
                         num2_in_MM = MM[adr_dec];
                         num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
                         num = num2_num - num1_num;
-                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[adr_dec] = DecToBin(num);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         PC += 2;
                         textBox_PC.Text = string.Format("{0:X4}", PC);
@@ -350,41 +344,27 @@ namespace CPU_Emulator
                         }
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
+
+                    //NZVC判断
                     if (num < 0)
-                    {
-                        n = 1;
-                    }
+                    {n = 1;}
                     else
-                    {
-                        n = 0;
-                    }
+                    {n = 0; }
                     if (num == 0)
-                    {
-                        z = 1;
-                    }
+                    {z = 1; }
                     else
-                    {
-                        z = 0;
-                    }
+                    {z = 0;}
                     if (num > 127 && num < -128)
-                    {
-                        v = 1;
-                    }
+                    {v = 1; }
                     else
-                    {
-                        v = 0;
-                    }
+                    { v = 0; }
                     if (num > 255)
-                    {
-                        c = 1;
-                        num -= 256;
-                    }
+                    {c = 1; num -= 256; }
                     else
-                    {
-                        c = 0;
-                    }
+                    {c = 0; }
                     Setpsw(v, c, n, z);
                 }
+
                 /*------------- MUL -------------------*/
                 else if (strArray[0] == "0011")
                 {
@@ -402,7 +382,7 @@ namespace CPU_Emulator
                         num1_in_MM = MM[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
                         listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
 
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                     }
@@ -414,7 +394,7 @@ namespace CPU_Emulator
                         num1_in_MM = MM[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
                         listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
 
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                     }
@@ -431,7 +411,7 @@ namespace CPU_Emulator
                     if (strArray[3] == "000")                           //目的操作数 R
                     {
                         num = num2_num * num1_num;
-                        MM[num2] = DecimalToBinary(num);
+                        MM[num2] = DecToBin(num);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
                         textBox_BUS.Text = String.Format("{0:X4}", num);
@@ -443,7 +423,7 @@ namespace CPU_Emulator
                         num2_in_MM = MM[adr_dec];
                         num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
                         num = num2_num * num1_num;
-                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[adr_dec] = DecToBin(num);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         if (adr_dec < 8)
                         {
@@ -460,8 +440,8 @@ namespace CPU_Emulator
                         num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
                         num = num2_num * num1_num;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecimalToBinary(num);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecToBin(num);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                         if (adr_dec < 8)
@@ -479,8 +459,8 @@ namespace CPU_Emulator
                         num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
                         num = num2_num * num1_num;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecimalToBinary(num);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecToBin(num);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                         if (adr_dec < 8)
@@ -496,7 +476,7 @@ namespace CPU_Emulator
                         num2_in_MM = MM[adr_dec];
                         num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
                         num = num2_num * num1_num;
-                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[adr_dec] = DecToBin(num);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         PC += 2;
                         if (adr_dec < 8)
@@ -506,27 +486,22 @@ namespace CPU_Emulator
                         textBox_PC.Text = string.Format("{0:X4}", PC);
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
-                    if (num == 0)
-                    {
-                        z = 1;
-                    }
-                    else
-                    {
-                        z = 0;
-                    }
-                    if (num > 255)
-                    {
-                        c = 1;
-                        num -= 256;
-                    }
-                    else
-                    {
-                        c = 0;
-                    }
-                    Setpsw(v, c, n, z);
 
-                }/*--------------- MOV --------------------*/
-                else if (strArray[0] == "1001")
+                    //NZVC判断
+                    if (num == 0)
+                    {z = 1;}
+                    else
+                    {z = 0; }
+                    if (num > 255)
+                    {c = 1;
+                        num -= 256;}
+                    else
+                    {c = 0;}
+                    Setpsw(v, c, n, z);
+                }
+
+                /*--------------- MOV --------------------*/
+                else if (strArray[0] == "1010")
                 {
                     if (strArray[1] == "001")                    //源操作数 (R)
                     {
@@ -542,7 +517,7 @@ namespace CPU_Emulator
                         num1_in_MM = MM[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
                         listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                     }
                     else if (strArray[1] == "011")                    //源操作数 @(R)+
@@ -553,7 +528,7 @@ namespace CPU_Emulator
                         num1_in_MM = MM[adr_dec];
                         num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
                         listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecimalToBinary(Convert.ToInt32(MM[num1], 2) + 1);
+                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
                         textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
                     }
                     else if (strArray[1] == "100")                   //源操作数X(R)
@@ -568,7 +543,7 @@ namespace CPU_Emulator
 
                     if (strArray[3] == "000")                        //目的操作数 R
                     {
-                        MM[num2] = DecimalToBinary(num1_num);
+                        MM[num2] = DecToBin(num1_num);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
                         textBoxes[num2].Text = string.Format("{0:X4}", num1_num);
                         num = num1_num;
@@ -589,7 +564,7 @@ namespace CPU_Emulator
                         MM[adr_dec] = Convert.ToString(num1_num, 2);
                         num = num1_num;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                         textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
@@ -606,7 +581,7 @@ namespace CPU_Emulator
                         MM[adr_dec] = Convert.ToString(num1_num, 2);
                         num = num1_num;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num1_num);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                         textBoxMemUnit.Text = String.Format("{0:X2}", num1_num);
@@ -656,7 +631,7 @@ namespace CPU_Emulator
                         textBox_PC.Text = string.Format("{0:X4}", PC);
                         textBox_BUS.Text = String.Format("{0:X4}", PC);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         num = PC;
                         textBoxes[num2].Text = string.Format("{0:X2}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                     }
@@ -666,7 +641,7 @@ namespace CPU_Emulator
                         textBox_PC.Text = string.Format("{0:X4}", PC);
                         textBox_BUS.Text = String.Format("{0:X4}", PC);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         num = PC;
                         textBoxes[num2].Text = string.Format("{0:X2}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                     }
@@ -699,7 +674,6 @@ namespace CPU_Emulator
                     {
                         if (z == 1)
                         {
-
                             PC = Convert.ToInt32(num1_num.ToString(), 10);
                             num = PC;
                             textBox_PC.Text = string.Format("{0:X4}", PC);
@@ -710,7 +684,6 @@ namespace CPU_Emulator
                             textBox_BUS.Text = "0000";
                         }
                     }
-
                 }
                 /*-------------- DEC ------------------*/
                 if (strArray[0] == "0101")
@@ -719,7 +692,7 @@ namespace CPU_Emulator
                     {
                         num = num2_num - 1;
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
-                        MM[num2] = DecimalToBinary(num);
+                        MM[num2] = DecToBin(num);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
@@ -730,7 +703,7 @@ namespace CPU_Emulator
                         num2_in_MM = MM[adr_dec];
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num - 1;
-                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[adr_dec] = DecToBin(num);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         if (adr_dec < 8)
                         {
@@ -746,8 +719,8 @@ namespace CPU_Emulator
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num - 1;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecimalToBinary(num);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecToBin(num);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                         if (adr_dec < 8)
@@ -765,8 +738,8 @@ namespace CPU_Emulator
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num - 1;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecimalToBinary(num);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecToBin(num);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(MM[num2], 2));
                         if (adr_dec < 8)
@@ -782,7 +755,7 @@ namespace CPU_Emulator
                         num2_in_MM = MM[adr_dec];
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num - 1;
-                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[adr_dec] = DecToBin(num);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         PC += 2;
                         textBox_PC.Text = string.Format("{0:X4}", PC);
@@ -792,41 +765,26 @@ namespace CPU_Emulator
                         }
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
-                    if (num < 0)
-                    {
-                        n = 1;
-                    }
-                    else
-                    {
-                        n = 0;
-                    }
-                    if (num == 0)
-                    {
-                        z = 1;
-                    }
-                    else
-                    {
-                        z = 0;
-                    }
-                    if (num > 127 && num < -128)
-                    {
-                        v = 1;
-                    }
-                    else
-                    {
-                        v = 0;
-                    }
-                    if (num > 255)
-                    {
-                        c = 1;
-                        num -= 256;
-                    }
-                    else
-                    {
-                        c = 0;
-                    }
-                    Setpsw(v, c, n, z);
 
+                    //NZVC判断
+                    if (num < 0)
+                    {n = 1;}
+                    else
+                    {n = 0; }
+                    if (num == 0)
+                    {z = 1;}
+                    else
+                    { z = 0;}
+                    if (num > 127 && num < -128)
+                    {v = 1; }
+                    else
+                    {v = 0; }
+                    if (num > 255)
+                    { c = 1;
+                        num -= 256; }
+                    else
+                    {c = 0; }
+                    Setpsw(v, c, n, z);
                 }
 
                 /*************** INC ***************/
@@ -836,7 +794,7 @@ namespace CPU_Emulator
                     {
                         num = num2_num + 1;
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
-                        MM[num2] = DecimalToBinary(num);
+                        MM[num2] = DecToBin(num);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
@@ -847,7 +805,7 @@ namespace CPU_Emulator
                         num2_in_MM = MM[adr_dec];
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num + 1;
-                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[adr_dec] = DecToBin(num);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         if (adr_dec < 8)
                         {
@@ -863,8 +821,8 @@ namespace CPU_Emulator
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num + 1;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecimalToBinary(num);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecToBin(num);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                         if (adr_dec < 8)
@@ -882,8 +840,8 @@ namespace CPU_Emulator
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num + 1;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecimalToBinary(num);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[adr_dec] = DecToBin(num);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(MM[num2], 2));
                         if (adr_dec < 8)
@@ -899,7 +857,7 @@ namespace CPU_Emulator
                         num2_in_MM = MM[adr_dec];
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num + 1;
-                        MM[adr_dec] = DecimalToBinary(num);
+                        MM[adr_dec] = DecToBin(num);
                         listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         PC += 2;
                         textBox_PC.Text = string.Format("{0:X4}", PC);
@@ -909,49 +867,36 @@ namespace CPU_Emulator
                         }
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
+
+                    //NVZC判断
                     if (num < 0)
-                    {
-                        n = 1;
-                    }
+                    { n = 1;}
                     else
-                    {
-                        n = 0;
-                    }
+                    {n = 0; }
                     if (num == 0)
-                    {
-                        z = 1;
-                    }
+                    {z = 1; }
                     else
-                    {
-                        z = 0;
-                    }
+                    {z = 0; }
                     if (num > 127 && num < -128)
-                    {
-                        v = 1;
-                    }
+                    {v = 1; }
                     else
-                    {
-                        v = 0;
-                    }
+                    {v = 0;}
                     if (num > 255)
-                    {
-                        c = 1;
-                        num -= 256;
-                    }
+                    { c = 1;
+                        num -= 256;}
                     else
-                    {
-                        c = 0;
-                    }
+                    { c = 0;}
                     Setpsw(v, c, n, z);
                 }
+
                 /***************** ST ******************/
-                if (strArray[0] == "1100")
+                if (strArray[0] == "1111")
                 {
                     if (strArray[1] == "000")
                     {
                         num = num1_num;
                         int adr_dec1 = Convert.ToInt32(MM[7], 2);
-                        MM[adr_dec1] = DecimalToBinary(num);
+                        MM[adr_dec1] = DecToBin(num);
                         listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
@@ -963,7 +908,7 @@ namespace CPU_Emulator
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num;
                         int adr_dec1 = Convert.ToInt32(MM[7], 2);
-                        MM[adr_dec1] = DecimalToBinary(num);
+                        MM[adr_dec1] = DecToBin(num);
                         listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
@@ -975,10 +920,10 @@ namespace CPU_Emulator
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
                         int adr_dec1 = Convert.ToInt32(MM[7], 2);
-                        MM[adr_dec1] = DecimalToBinary(num);
+                        MM[adr_dec1] = DecToBin(num);
                         listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
@@ -991,10 +936,10 @@ namespace CPU_Emulator
                         num2_num = Convert.ToInt32(num2_in_MM, 2);
                         num = num2_num;
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[num2] = DecimalToBinary(Convert.ToInt32(MM[num2], 2) + 1);
+                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
                         textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(MM[num2], 2));
                         int adr_dec1 = Convert.ToInt32(MM[7], 2);
-                        MM[adr_dec1] = DecimalToBinary(num);
+                        MM[adr_dec1] = DecToBin(num);
                         listBoxMemory.Items[adr_dec1] = adr_dec1.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
@@ -1002,7 +947,7 @@ namespace CPU_Emulator
                 textBoxMemUnit.Text = string.Format("{0:X2}", num);           //显示主存单元            
             }
             /*************** LDI ***************/
-            if (strArray[0] == "1010")
+            if (strArray[0] == "1110")
             {
                 string temp1 = listBoxMachineInst.Items[i].ToString();
                 string[] strArray1 = { temp.Substring(0, 4), temp.Substring(4, 4), temp.Substring(8, 8) };
@@ -1015,57 +960,17 @@ namespace CPU_Emulator
                 listBoxMemory.Items[RD_index] = RD_index.ToString("X4") + ":" + String.Format("{0:X2}", num);
             }
             /*************** LD ****************/
-            else if (strArray[0] == "1011")    //LD
+            else if (strArray[0] == "1001")    //LD
             {
                 int adr = Convert.ToInt32(MM[7], 2);   //把KKKKKKKK转成10进制→adr
                 textBoxMemUnit.Text = string.Format("{0:X2}", Convert.ToInt32(MM[adr], 2));
                 textBoxes[Convert.ToInt32(strArray[4], 2)].Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                 textBox_BUS.Text = String.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
-                MM[Convert.ToInt32(strArray[4], 2)] = DecimalToBinary(Convert.ToInt32(MM[adr], 2));
+                MM[Convert.ToInt32(strArray[4], 2)] = DecToBin(Convert.ToInt32(MM[adr], 2));
                 listBoxMemory.Items[Convert.ToInt32(strArray[4], 2)] = Convert.ToInt32(strArray[4], 2).ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[adr], 2));
             }
         }
-        /*------------------------求补方法--------------------------------*/
-        private String GetBM(String num)
-        {
-            String num_com = null;
-            int[] arr = new int[8];
-            for (int i = 0; i < 8; i++)
-            {
-                if (num[i] == '1') arr[i] = 0;
-                if (num[i] == '0') arr[i] = 1;
-                num_com += arr[i];
-            }
-            int jinwei = 0;
-            String num_Plus1 = "00000001"; //取反后的八位二进制数加上00000001
-            for (int i = 7; i >= 0; i--)
-            {
-                arr[i] = num_com[i] ^ num_Plus1[i] ^ jinwei;
-                jinwei = 0;
-                if (arr[i] == 0)
-                {
-                    if (num_com[i] == '1' && num_Plus1[i] == '0' || num_com[i] == '0' && num_Plus1[i] == '1')
-                    {
-                        jinwei = 1;
-                    }
-                    else if (num_com[i] == '1' && num_Plus1[i] == '1')
-                    {
-                        jinwei = 1;
-                    }
-                    else jinwei = 0;
-                }
-                else if (arr[i] == 1)
-                {
-                    if (num_com[i] == '1' && num_Plus1[i] == '1')
-                        jinwei = 1;
-                }
-                else jinwei = 0;
-            }
-            num_com = null;
-            for (int i = 0; i < 8; i++)
-                num_com += arr[i];
-            return num_com;
-        }
+
         /******************复位方法****************/
         private void ResetData()
         {
@@ -1109,7 +1014,7 @@ namespace CPU_Emulator
             PC = 32;
         }
         /*************十进制转二进制并补零至8位****************/
-        public string DecimalToBinary(int decimalNum)
+        public string DecToBin(int decimalNum)
         {
             string binaryNum = Convert.ToString(decimalNum, 2);
             int n = binaryNum.Length;
@@ -1122,8 +1027,10 @@ namespace CPU_Emulator
             }
             return binaryNum;
         }
+
+        /*************打开汇编指令文件****************/
         //打开文件
-        private void lzbtn_open_Click(object sender, EventArgs e)
+        private void btnOpenFile_Click(object sender, EventArgs e)
         {
             FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
@@ -1132,7 +1039,7 @@ namespace CPU_Emulator
             fs2.Close();
             OpenFileDialog dialog = new OpenFileDialog();
             dialog.Multiselect = false;                     //该值确定是否可以选择多个文件
-            dialog.Title = "请选择.data文件";
+            dialog.Title = "选择.data文件";
             dialog.Filter = "data文件(*.data)|*.data";
             dialog.InitialDirectory = System.Windows.Forms.Application.StartupPath;
             if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
@@ -1154,7 +1061,7 @@ namespace CPU_Emulator
                     string[] MachineCode = new string[5];
                     string[] strArray = new string[3];
                     strArray = temp.Split(new char[] { ' ', ',', '，' }); //将汇编指令分割开，存进strArray数组
-                    string[] s2 = { "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1001", "1010", "1011", "1100", "1101", "1110", "1111" };
+                    string[] s2 = { "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1010", "1110", "1001", "1111", "1101", "1110", "1111" };
                     if (temp != null && strArray[0].ToUpper() != "NOP")    //根据strArray数组的元素来判断
                     {                                                     //来翻译成机器码
                         switch (strArray[0].ToUpper())
@@ -1349,12 +1256,14 @@ namespace CPU_Emulator
                 }
             }
         }
+
+        /*************单步执行汇编代码****************/
         //单步执行按钮
         int timeso = 0;
         int times = 0;
         int circle = 0;
         public float lz = 0;
-        private void lzbtn_danbu_Click(object sender, EventArgs e)
+        private void btnOneStep_Click(object sender, EventArgs e)
         {
             if (times <= listBoxAssemInst.Items.Count - 1)
             {
@@ -1396,14 +1305,14 @@ namespace CPU_Emulator
             if (listBoxInstCycle.SelectedIndex == 0)
             {
                 string temp = listBoxMachineInst.Items[times].ToString();
-                listBoxMicroInst.Items.Add(FTzq(temp.Substring(0, 4)));
+                listBoxMicroInst.Items.Add(FT_MicroInst(temp.Substring(0, 4)));
                 FileStream fs = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
                 StreamWriter sw = new StreamWriter(fs);
                 sw.WriteLine(listBoxAssemInst.Items[times].ToString());
                 sw.WriteLine(listBoxMachineInst.Items[times].ToString());
                 sw.Close();
                 fs.Close();
-                WriteDataWJ(0);
+                SaveData(0);
             }
             if (listBoxInstCycle.SelectedIndex == 1)
             {
@@ -1418,7 +1327,7 @@ namespace CPU_Emulator
                 int num1_num = 0; //源寄存器显示框 16进制数值的 10进制表示
                 int num2 = 0;               //目的操作数寄存器 索引值，方便操作数组
                 int num2_num = 0; //目的寄存器显示框 16进制数值的 10进制表示
-                if (temp1 != "1010" && temp1 != "0000")
+                if (temp1 != "1110" && temp1 != "0000")
                 {
                     num1 = Convert.ToInt32(temp3, 2);               //源操作数寄存器 索引值，方便操作数组
                     num1_num = Convert.ToInt32(textBoxes[num1].Text, 16); //源寄存器显示框 16进制数值的 10进制表示
@@ -1432,7 +1341,7 @@ namespace CPU_Emulator
                     textBox_MDR.Text = "0000";
                     textBox_MAR.Text = "0000";
                 }
-                else if (temp1 == "0001" || temp1 == "0010" || temp1 == "0011" || temp1 == "1001" || temp1 == "1100" || temp1 == "1000")//add\sub\mul\mov\st\jc
+                else if (temp1 == "0001" || temp1 == "0010" || temp1 == "0011" || temp1 == "1010" || temp1 == "1111" || temp1 == "1000")//add\sub\mul\mov\st\jc
                 {
                     if (temp2 == "000")
                     {
@@ -1464,7 +1373,7 @@ namespace CPU_Emulator
                         textBox_MDR.Text = String.Format("{0:X4}", num1_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
                     }
-                    listBoxMicroInst.Items.Add(STzq(temp2, temp3));
+                    listBoxMicroInst.Items.Add(ST_MicroInst(temp2, temp3));
                 }
                 else if (temp1 == "0100" || temp1 == "0101" || temp1 == "0110" || temp1 == "0111")//inc\dec\neg\jmp
                 {
@@ -1498,9 +1407,9 @@ namespace CPU_Emulator
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
                     }
-                    listBoxMicroInst.Items.Add(STzq(temp4, temp5));
+                    listBoxMicroInst.Items.Add(ST_MicroInst(temp4, temp5));
                 }
-                else if (temp1 == "1010")//ldi
+                else if (temp1 == "1110")//ldi
                 {
                     string a = temp.Substring(10, 8);
                     textBox_SR.Text = string.Format("{0:X4}", Convert.ToInt32(a, 2));
@@ -1509,16 +1418,16 @@ namespace CPU_Emulator
                     textBox_MAR.Text = "0000";
                     listBoxMicroInst.Items.Add("Rs->BUS,BUS->SR");
                 }
-                else if (temp1 == "1011")//ld
+                else if (temp1 == "1001")//ld
                 {
                     int adr = Convert.ToInt32(MM[7], 2);   //把KKKKKKKK转成10进制→adr
                     textBox_SR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_BUS.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_MDR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_MAR.Text = String.Format("{0:X4}", adr);
-                    listBoxMicroInst.Items.Add(STzq("000", "111"));
+                    listBoxMicroInst.Items.Add(ST_MicroInst("000", "111"));
                 }
-                WriteDataWJ(1);
+                SaveData(1);
             }
             if (listBoxInstCycle.SelectedIndex == 2)
             {
@@ -1533,7 +1442,7 @@ namespace CPU_Emulator
                 int num1_num = 0; //源寄存器显示框 16进制数值的 10进制表示
                 int num2 = 0;               //目的操作数寄存器 索引值，方便操作数组
                 int num2_num = 0; //目的寄存器显示框 16进制数值的 10进制表示
-                if (temp1 != "1010" && temp1 != "0000")
+                if (temp1 != "1110" && temp1 != "0000")
                 {
                     num1 = Convert.ToInt32(temp3, 2);               //源操作数寄存器 索引值，方便操作数组
                     num1_num = Convert.ToInt32(textBoxes[num1].Text, 16); //源寄存器显示框 16进制数值的 10进制表示
@@ -1547,7 +1456,7 @@ namespace CPU_Emulator
                     textBox_MDR.Text = "0000";
                     textBox_MAR.Text = "0000";
                 }
-                else if (temp1 == "0001" || temp1 == "0010" || temp1 == "0011" || temp1 == "1001" || temp1 == "1011")//add\sub\mul\mov\ld
+                else if (temp1 == "0001" || temp1 == "0010" || temp1 == "0011" || temp1 == "1010" || temp1 == "1001")//add\sub\mul\mov\ld
                 {
                     if (temp4 == "000")
                     {
@@ -1579,9 +1488,9 @@ namespace CPU_Emulator
                         textBox_MDR.Text = String.Format("{0:X4}", num2_num);
                         textBox_MAR.Text = String.Format("{0:X4}", adr_dec);
                     }
-                    listBoxMicroInst.Items.Add(DTzq(temp4, temp5));
+                    listBoxMicroInst.Items.Add(DT_MicroInst(temp4, temp5));
                 }
-                else if (temp1 == "1010")//ldi
+                else if (temp1 == "1110")//ldi
                 {
                     string a = temp.Substring(6, 3);
                     num2 = Convert.ToInt32(a, 2);
@@ -1592,16 +1501,16 @@ namespace CPU_Emulator
                     textBox_MAR.Text = String.Format("{0:X4}", num2);
                     listBoxMicroInst.Items.Add("Rd->BUS,BUS->LA");
                 }
-                else if (temp1 == "1100")//st
+                else if (temp1 == "1111")//st
                 {
                     int adr = Convert.ToInt32(MM[7], 2);   //把KKKKKKKK转成10进制→adr
                     textBox_DR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_BUS.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_MDR.Text = string.Format("{0:X4}", Convert.ToInt32(MM[adr], 2));
                     textBox_MAR.Text = String.Format("{0:X4}", adr);
-                    listBoxMicroInst.Items.Add(DTzq("000", "111"));
+                    listBoxMicroInst.Items.Add(DT_MicroInst("000", "111"));
                 }
-                WriteDataWJ(2);
+                SaveData(2);
             }
             if (listBoxInstCycle.SelectedIndex == 3)
             {
@@ -1615,17 +1524,17 @@ namespace CPU_Emulator
                     string temp3 = temp.Substring(8, 3);
                     string temp4 = temp.Substring(12, 3);
                     string temp5 = temp.Substring(15, 3);
-                    listBoxMicroInst.Items.Add(ETzq(temp1, temp5));
+                    listBoxMicroInst.Items.Add(ET_MicroInst(temp1, temp5));
                 }
             }
             if (circle == 3)
             {
                 if (listBoxAssemInst.SelectedIndex <= listBoxAssemInst.Items.Count - 1)
                 {
-                    operation(times);//运算方法
+                    Operation(times);//运算方法
                     timeso = times;
                     times++;
-                    WriteDataWJ(3);
+                    SaveData(3);
                 }
                 if (listBoxAssemInst.SelectedIndex == listBoxAssemInst.Items.Count - 1)
                 {
@@ -1647,22 +1556,22 @@ namespace CPU_Emulator
             circle += 1;
         }
         //开始执行按钮
-        private void lzbtn_start_Click(object sender, EventArgs e)
+        private void btnAutoStart_Click(object sender, EventArgs e)
         {
             FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
             sw1.WriteLine("开始执行汇编指令");
             sw1.Close();
             fs2.Close();
-            lzbtn_danbu_Click(this, e);
+            btnOneStep_Click(this, e);
             while (lzlabel_finish.Text != "已执行完毕！")
             {
-                lzbtn_danbu_Click(this, e);
+                btnOneStep_Click(this, e);
             }
         }
 
         //重置
-        private void lzbtn_clear_Click(object sender, EventArgs e)
+        private void btnReset_Click(object sender, EventArgs e)
         {
             FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
@@ -1673,7 +1582,7 @@ namespace CPU_Emulator
             lzlabel_finish.Text = " ";
         }
 
-        public void WriteDataWJ(int a)
+        public void SaveData(int a)
         {
             FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
@@ -1724,16 +1633,18 @@ namespace CPU_Emulator
             sw1.Close();
             fs2.Close();
         }
-        public String FTzq(string str1)
+
+        //FT
+        public String FT_MicroInst(string str1)
         {
             string FT = "PC->BUS,BUS->MAR,READ,CLEAR LA,1->C0,ADD,ALU->LT\r\n" + "LT->BUS,BUS->PC,WAIT\r\n" + "MDR->BUS,BUS->IR\r\n" + "n1->ST\r\n";
-            if (str1 == "0000" || str1 == "1001" || str1 == "1011" || str1 == "0111" || str1 == "1000")
+            if (str1 == "0000" || str1 == "1010" || str1 == "1001" || str1 == "0111" || str1 == "1000")
                 FT = FT.Replace("1->ST", "1->ET");
             if (str1 == "0100" || str1 == "0110" || str1 == "0101")
                 FT = FT.Replace("1->ST", "1->DT");
             return FT;
         }
-        public String STzq(string str2, string str3)//ST
+        public String ST_MicroInst(string str2, string str3)//ST
         {
             string ST = "";
             if (str2 == "000")
@@ -1831,7 +1742,7 @@ namespace CPU_Emulator
             return ST;
         }
 
-        public String DTzq(string str2, string str3)//DT
+        public String DT_MicroInst(string str2, string str3)//DT
         {
             string DT = "";
             if (str2 == "000")
@@ -1928,7 +1839,7 @@ namespace CPU_Emulator
             }
             return DT;
         }
-        public string ETzq(string str1, string str5)
+        public string ET_MicroInst(string str1, string str5)
         {
             string ET = "";
             if (str1 == "0001")//add
@@ -1979,9 +1890,9 @@ namespace CPU_Emulator
                 if (str5 == "111")
                     ET = ET.Replace("R0", "R7");
             }
-            if (str1 == "1011" || str1 == "1100")//ld
+            if (str1 == "1001" || str1 == "1111")//ld
                 ET = "SR→BUS,BUS→MDR,WRITE,WAIT,END\r\n";
-            if (str1 == "1001" || str1 == "1010")//mov ldi
+            if (str1 == "1010" || str1 == "1110")//mov ldi
             {
                 ET = "DR->R0,END\r\n";
                 if (str5 == "001")
@@ -2003,12 +1914,14 @@ namespace CPU_Emulator
                 ET = "END\r\n";
             return ET;
         }
-        private void button1_Click_1(object sender, EventArgs e)
+
+        //手动输入指令
+        private void btnManualExe_Click(object sender, EventArgs e)
         {
             // MessageBox.Show(textBox_ShouDong.Text);
             if (textBoxManualExe.Text == "")
             {
-                MessageBox.Show("请输入指令！");
+                MessageBox.Show("输入指令！");
             }
             else
             {
@@ -2023,7 +1936,7 @@ namespace CPU_Emulator
                 string[] MachineCode = new string[5];
                 string[] strArray = new string[3];
                 strArray = temp.Split(new char[] { ' ', ',', '，' }); //将汇编指令分割开，存进strArray数组
-                string[] s2 = { "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1001", "1010", "1011", "1100", "1101", "1110", "1111" };
+                string[] s2 = { "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1010", "1110", "1001", "1111", "1101", "1110", "1111" };
 
                 if (temp != null && strArray[0].ToUpper() != "NOP")    //根据strArray数组的元素来判断
                 {                                                     //来翻译成机器码
@@ -2230,10 +2143,6 @@ namespace CPU_Emulator
                 textBox_InstValue.AppendText(FinMacCode.Replace(" ", "") + "\n");
                 textBoxManualExe.Clear();
             }
-        }
-        private void textBox_ShouDong_TextChanged(object sender, EventArgs e)
-        {
-
         }
 
     }
