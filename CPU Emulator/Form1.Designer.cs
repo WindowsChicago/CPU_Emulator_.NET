@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
             this.lzlabel_finish = new System.Windows.Forms.Label();
             this.label18 = new System.Windows.Forms.Label();
             this.textBoxMemUnit = new System.Windows.Forms.TextBox();
@@ -85,6 +86,8 @@
             this.label13 = new System.Windows.Forms.Label();
             this.listBoxInstMemory = new System.Windows.Forms.ListBox();
             this.textBoxMicroInst = new System.Windows.Forms.TextBox();
+            this.btnQuickStart = new System.Windows.Forms.Button();
+            this.btnClear = new System.Windows.Forms.Button();
             this.groupBoxGenericRegister.SuspendLayout();
             this.groupBoxOtherRegister.SuspendLayout();
             this.SuspendLayout();
@@ -489,7 +492,7 @@
             this.groupBoxGenericRegister.Controls.Add(this.label10);
             this.groupBoxGenericRegister.Controls.Add(this.label8);
             this.groupBoxGenericRegister.Controls.Add(this.label9);
-            this.groupBoxGenericRegister.Font = new System.Drawing.Font("宋体", 12F);
+            this.groupBoxGenericRegister.Font = new System.Drawing.Font("微软雅黑", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.groupBoxGenericRegister.Location = new System.Drawing.Point(12, 11);
             this.groupBoxGenericRegister.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.groupBoxGenericRegister.Name = "groupBoxGenericRegister";
@@ -780,12 +783,42 @@
             this.textBoxMicroInst.Size = new System.Drawing.Size(494, 304);
             this.textBoxMicroInst.TabIndex = 64;
             // 
+            // btnQuickStart
+            // 
+            this.btnQuickStart.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.btnQuickStart.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
+            this.btnQuickStart.Font = new System.Drawing.Font("宋体", 12F);
+            this.btnQuickStart.Location = new System.Drawing.Point(972, 793);
+            this.btnQuickStart.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.btnQuickStart.Name = "btnQuickStart";
+            this.btnQuickStart.Size = new System.Drawing.Size(132, 55);
+            this.btnQuickStart.TabIndex = 65;
+            this.btnQuickStart.Text = "快速计算";
+            this.btnQuickStart.UseVisualStyleBackColor = false;
+            this.btnQuickStart.Click += new System.EventHandler(this.btnQuickStart_Click);
+            // 
+            // btnClear
+            // 
+            this.btnClear.BackColor = System.Drawing.SystemColors.ButtonFace;
+            this.btnClear.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
+            this.btnClear.Font = new System.Drawing.Font("宋体", 12F);
+            this.btnClear.Location = new System.Drawing.Point(1184, 793);
+            this.btnClear.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.btnClear.Name = "btnClear";
+            this.btnClear.Size = new System.Drawing.Size(131, 55);
+            this.btnClear.TabIndex = 66;
+            this.btnClear.Text = "清    空";
+            this.btnClear.UseVisualStyleBackColor = false;
+            this.btnClear.Click += new System.EventHandler(this.btnClear_Click);
+            // 
             // Form1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.White;
             this.ClientSize = new System.Drawing.Size(1684, 887);
+            this.Controls.Add(this.btnClear);
+            this.Controls.Add(this.btnQuickStart);
             this.Controls.Add(this.textBoxMicroInst);
             this.Controls.Add(this.listBoxInstMemory);
             this.Controls.Add(this.label13);
@@ -811,6 +844,7 @@
             this.Controls.Add(this.listBoxMachineInst);
             this.Controls.Add(this.listBoxAssemInst);
             this.DoubleBuffered = true;
+            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.Name = "Form1";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
@@ -883,6 +917,8 @@
         private System.Windows.Forms.Label label13;
         private System.Windows.Forms.ListBox listBoxInstMemory;
         private System.Windows.Forms.TextBox textBoxMicroInst;
+        private System.Windows.Forms.Button btnQuickStart;
+        private System.Windows.Forms.Button btnClear;
     }
 }
 

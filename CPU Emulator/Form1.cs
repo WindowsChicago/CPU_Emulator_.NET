@@ -61,6 +61,12 @@ namespace CPU_Emulator
             autoTimer = new System.Windows.Forms.Timer();
             autoTimer.Interval = 300; // 300毫秒 = 0.3秒
             autoTimer.Tick += new EventHandler(AutoTimer_Tick);
+            // 初始化时禁用按钮
+            btnAutoStart.Enabled = false;
+            btnOneStep.Enabled = false;
+            btnReset.Enabled = false;
+            btnQuickStart.Enabled = false;
+            btnClear.Enabled = false;
         }
         // 定时器的Tick事件处理
         private void AutoTimer_Tick(object sender, EventArgs e)
@@ -69,6 +75,7 @@ namespace CPU_Emulator
             if (lzlabel_finish.Text != "已执行完毕！")
             {
                 btnOneStep_Click(this, EventArgs.Empty);
+
             }
             else
             {
@@ -76,6 +83,7 @@ namespace CPU_Emulator
                 isAutoExecuting = false;
                 //MessageBox.Show("已执行完毕！");
             }
+
         }
 
         /******************通用复位函数****************/
@@ -123,6 +131,8 @@ namespace CPU_Emulator
             times = 0;
             circle = 0;
             PC = 32;
+
+
         }
 
         /*---------------- 汇编指令和机器指令同步选中状态------------------*/
@@ -180,6 +190,15 @@ namespace CPU_Emulator
                     listBoxInstMemory.Items.Add(instAddr + ":" + instValue);
                 }
             }
+            // 在文件导入成功后启用按钮
+            if (listBoxAssemInst.Items.Count > 0)
+            {
+                btnAutoStart.Enabled = true;
+                btnOneStep.Enabled = true;
+                btnReset.Enabled = true;
+                btnQuickStart.Enabled = true;
+                btnClear.Enabled = true;
+            }
         }
 
         //手动输入指令
@@ -212,6 +231,15 @@ namespace CPU_Emulator
 
                 textBoxManualExe.Clear();
 
+            }
+            // 在手动输入成功后启用按钮
+            if (listBoxAssemInst.Items.Count > 0)
+            {
+                btnAutoStart.Enabled = true;
+                btnOneStep.Enabled = true;
+                btnReset.Enabled = true;
+                btnQuickStart.Enabled = true;
+                btnClear.Enabled = true;
             }
         }
 
@@ -262,6 +290,14 @@ namespace CPU_Emulator
                 textBox_MAR.Text = "0000";
                 string temp = listBoxMachineInst.Items[times].ToString();
                 textBox_IR.Text = temp.Replace(" ", "");
+                //新增输出修改
+                // 添加地址前缀的指令输出
+                FileStream fs = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+                StreamWriter sw = new StreamWriter(fs);
+                sw.WriteLine((PC - 2).ToString("X4") + " " + listBoxAssemInst.Items[times].ToString());
+                sw.Close();
+                fs.Close();
+                SaveData(0);  // 注意：实际不会输出内容（只处理a=3）
             }
             if (listBoxInstCycle.SelectedIndex == 0)
             {
@@ -623,7 +659,6 @@ namespace CPU_Emulator
                 isAutoExecuting = true;
                 autoTimer.Start();
             }
-
         }
 
         //重置
@@ -642,7 +677,7 @@ namespace CPU_Emulator
         }
 
         //保存文件
-        public void SaveData(int a)
+        /*public void SaveData(int a)
         {
             FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
             StreamWriter sw1 = new StreamWriter(fs2);
@@ -690,6 +725,33 @@ namespace CPU_Emulator
                 sw1.WriteLine("PC:{0}     BUS:{1}     SR:{2}     DR:{3}", textBox_PC.Text, textBox_BUS.Text, textBox_SR.Text, textBox_DR.Text);
                 sw1.WriteLine("\r\n");
             }
+            sw1.Close();
+            fs2.Close();
+        }*/
+
+        // 修改SaveData方法，只保留ET阶段的寄存器状态输出
+        public void SaveData(int a)
+        {
+            if (a != 3) return;  // 只在ET阶段输出
+
+            FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+            StreamWriter sw1 = new StreamWriter(fs2);
+
+            // 输出寄存器状态（4位十六进制格式）
+            sw1.Write("R0:{0}  R1:{1}  R2:{2}  R3:{3}  ",
+                textBox_R0.Text.PadLeft(4, '0'),
+                textBox_R1.Text.PadLeft(4, '0'),
+                textBox_R2.Text.PadLeft(4, '0'),
+                textBox_R3.Text.PadLeft(4, '0'));
+
+            sw1.Write("R4:{0}  R5:{1}  R6:{2}  R7:{3}",
+                textBox_R4.Text.PadLeft(4, '0'),
+                textBox_R5.Text.PadLeft(4, '0'),
+                textBox_R6.Text.PadLeft(4, '0'),
+                textBox_R7.Text.PadLeft(4, '0'));
+
+            sw1.WriteLine();
+            sw1.WriteLine();
             sw1.Close();
             fs2.Close();
         }
@@ -1995,5 +2057,58 @@ namespace CPU_Emulator
             return binaryNum.PadLeft(8, '0'); // 保证返回8位
         }
 
+        private void btnQuickStart_Click(object sender, EventArgs e)
+        {
+            FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+            StreamWriter sw1 = new StreamWriter(fs2);
+            sw1.WriteLine("开始执行汇编指令");
+            sw1.Close();
+            fs2.Close();
+            btnOneStep_Click(this, e);
+            while (lzlabel_finish.Text != "已执行完毕！")
+            {
+                btnOneStep_Click(this, e);
+            }
+        }
+
+        private void btnClear_Click(object sender, EventArgs e)
+        {
+            // 停止自动执行
+            autoTimer.Stop();
+            isAutoExecuting = false;
+
+            // 调用现有的重置功能
+            ResetData();
+
+            // 清空指令相关控件
+            listBoxAssemInst.Items.Clear();
+            listBoxMachineInst.Items.Clear();
+            listBoxInstMemory.Items.Clear();
+
+            // 重置执行状态
+            times = 0;
+            timeso = 0;
+            circle = 0;
+            PC = 32;
+            textBox_PC.Text = "0020";
+
+            // 清空微指令显示
+            textBoxMicroInst.Clear();
+
+            // 清除完成提示
+            lzlabel_finish.Text = " ";
+
+            // 记录操作日志
+            FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
+            StreamWriter sw1 = new StreamWriter(fs2);
+            sw1.WriteLine("清空所有指令和状态");
+            sw1.Close();
+            fs2.Close();
+            btnAutoStart.Enabled = false;
+            btnOneStep.Enabled = false;
+            btnReset.Enabled = false;
+            btnQuickStart.Enabled = false;
+            btnClear.Enabled = false;
+        }
     }
 }
