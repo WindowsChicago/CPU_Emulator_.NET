@@ -53,12 +53,77 @@ namespace CPU_Emulator
             listBoxAssemInst.SelectedIndex = listBoxMachineInst.SelectedIndex;
         }
 
-        //设置PSW寄存器
+        //通用PSW状态刷新器
         private void Setpsw(int v, int c, int n, int z)
         {
             textBox_PSW.Text = "     " + v + "    " + c + "    " + n + "    " + z;
         }
+        //通用PSW状态判断器
+        private void UpdateFlags(int result, ref int v, ref int c, ref int n, ref int z)
+        {
+            n = result < 0 ? 1 : 0;
+            z = result == 0 ? 1 : 0;
+            v = (result > 127 || result < -128) ? 1 : 0;
+            c = result > 255 ? 1 : 0;
+            if (c == 1) result -= 256;
+            Setpsw(v, c, n, z);
+        }
 
+        //通用寻址函数
+        private (int value, int address) GetOperand(int regIndex, string addrMode, TextBox[] regTextBoxes, bool isSource)
+        {
+            int value = 0;
+            int address = -1;
+
+            if (addrMode == "000") // 寄存器直接
+            {
+                value = Convert.ToInt32(regTextBoxes[regIndex].Text, 16);
+                address = regIndex;
+            }
+            else if (addrMode == "001") // 寄存器间接 (R)
+            {
+                address = Convert.ToInt32(MM[regIndex], 2);
+                value = Convert.ToInt32(MM[address], 2);
+            }
+            else if (addrMode == "010") // 寄存器间接自增 (R)+
+            {
+                address = Convert.ToInt32(MM[regIndex], 2);
+                value = Convert.ToInt32(MM[address], 2);
+
+                // 更新寄存器
+                int newRegValue = Convert.ToInt32(MM[regIndex], 2) + 1;
+                MM[regIndex] = DecToBin(newRegValue);
+                regTextBoxes[regIndex].Text = string.Format("{0:X4}", newRegValue);
+                if (regIndex < 256)
+                {
+                    listBoxMemory.Items[regIndex] = regIndex.ToString("X4") + ":" + String.Format("{0:X2}", newRegValue);
+                }
+            }
+            else if (addrMode == "011") // 双重间接自增 @(R)+
+            {
+                int ptrAddress = Convert.ToInt32(MM[regIndex], 2);
+                address = Convert.ToInt32(MM[ptrAddress], 2);
+                value = Convert.ToInt32(MM[address], 2);
+
+                // 更新寄存器
+                int newRegValue = Convert.ToInt32(MM[regIndex], 2) + 1;
+                MM[regIndex] = DecToBin(newRegValue);
+                regTextBoxes[regIndex].Text = string.Format("{0:X4}", newRegValue);
+                if (regIndex < 256)
+                {
+                    listBoxMemory.Items[regIndex] = regIndex.ToString("X4") + ":" + String.Format("{0:X2}", newRegValue);
+                }
+            }
+            else if (addrMode == "100") // 变址 X(R)
+            {
+                address = Convert.ToInt32(MM[regIndex], 2) + X;
+                value = Convert.ToInt32(MM[address], 2);
+                PC += 2;
+                textBox_PC.Text = string.Format("{0:X4}", PC);
+            }
+
+            return (value, address);
+        }
         /*------------------------运算方法---------------------------*/
         private void Operation(int i)
         {
@@ -93,415 +158,183 @@ namespace CPU_Emulator
                 /*------------ ADD -----------------*/
                 if (strArray[0] == "0001")
                 {
-                    if (strArray[1] == "001")                            //源操作数(R)
+                    // 获取源操作数
+                    int srcValue = 0;
+                    if (strArray[1] != "100") // 非变址寻址
                     {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);      //得到源操作数
+                        var src = GetOperand(num1, strArray[1], textBoxes, true);
+                        srcValue = src.value;
                     }
-                    else if (strArray[1] == "010")                      //源操作数(R)+
+                    else // 变址寻址
                     {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);      //得到源操作数
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
-                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
-                    }
-                    else if (strArray[1] == "011")                       //源操作数@(R)+
-                    {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
-                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
-                    }
-                    else if (strArray[1] == "100")                      //源操作数X(R)
-                    {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2) + X;
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
+                        var srcAddr = Convert.ToInt32(MM[num1], 2) + X;
+                        srcValue = Convert.ToInt32(MM[srcAddr], 2);
                         PC += 2;
                         textBox_PC.Text = string.Format("{0:X4}", PC);
                     }
 
-                    if (strArray[3] == "000")                            //目的操作数 R
+                    // 获取目的操作数
+                    int destValue = 0;
+                    int destAddress = -1;
+                    if (strArray[3] != "100") // 非变址寻址
                     {
-                        num = num2_num + num1_num;
+                        var dest = GetOperand(num2, strArray[3], textBoxes, false);
+                        destValue = dest.value;
+                        destAddress = dest.address;
+                    }
+                    else // 变址寻址
+                    {
+                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
+                        destValue = Convert.ToInt32(MM[destAddress], 2);
+                        PC += 2;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                    }
+
+                    // 执行加法
+                    num = destValue + srcValue;
+
+                    // 存储结果
+                    if (strArray[3] == "000") // 寄存器直接
+                    {
                         MM[num2] = DecToBin(num);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
-                        textBox_BUS.Text = string.Format("{0:X4}", num);
                     }
-                    else if (strArray[3] == "001")                       //目的操作数(R)
+                    else // 其他寻址方式
                     {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2); //得到目的操作数
-                        num = num2_num + num1_num;
-                        MM[adr_dec] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        if (adr_dec < 8)
+                        MM[destAddress] = DecToBin(num);
+                        listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        if (destAddress < 8)
                         {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                            textBoxes[destAddress].Text = string.Format("{0:X4}", num);
                         }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                    }
+                    textBox_BUS.Text = string.Format("{0:X4}", num);
 
-                    }
-                    else if (strArray[3] == "010")                       //目的操作数(R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
-                        num = num2_num + num1_num;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecToBin(num);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "011")                       //目的操作数@(R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
-                        num = num2_num + num1_num;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecToBin(num);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "100")                       //目的操作数X(R)
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
-                        num = num2_num + num1_num;
-                        MM[adr_dec] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        PC += 2;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-
-                    //NZVC判断
-                    if (num < 0)
-                    {n = 1;}
-                    else
-                    {n = 0;}
-                    if (num == 0)
-                    {z = 1;}
-                    else
-                    { z = 0; }
-                    if (num > 127 && num < -128)
-                    {v = 1; }
-                    else
-                    {v = 0; }
-                    if (num > 255)
-                    {c = 1;
-                        num -= 256;}
-                    else
-                    {c = 0;}
-                    Setpsw(v, c, n, z);
+                    // 更新标志位
+                    UpdateFlags(num, ref v, ref c, ref n, ref z);
                 }
 
                 /*---------------- SUB ----------------------*/
                 else if (strArray[0] == "0010")
                 {
-                    if (strArray[1] == "001")                           //源操作数(R)
+                    // 获取源操作数
+                    int srcValue = 0;
+                    if (strArray[1] != "100")
                     {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
+                        var src = GetOperand(num1, strArray[1], textBoxes, true);
+                        srcValue = src.value;
                     }
-                    else if (strArray[1] == "010")                      //源操作数(R)+
+                    else
                     {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
-                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
-                    }
-                    else if (strArray[1] == "011")                      //源操作数@(R)+
-                    {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
-                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
-                    }
-                    else if (strArray[1] == "100")                      //源操作数X(R)
-                    {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2) + X;
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
+                        var srcAddr = Convert.ToInt32(MM[num1], 2) + X;
+                        srcValue = Convert.ToInt32(MM[srcAddr], 2);
                         PC += 2;
                         textBox_PC.Text = string.Format("{0:X4}", PC);
                     }
 
-                    if (strArray[3] == "000")                           //目的操作数 R
+                    // 获取目的操作数
+                    int destValue = 0;
+                    int destAddress = -1;
+                    if (strArray[3] != "100")
                     {
-                        num = num2_num - num1_num;
+                        var dest = GetOperand(num2, strArray[3], textBoxes, false);
+                        destValue = dest.value;
+                        destAddress = dest.address;
+                    }
+                    else
+                    {
+                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
+                        destValue = Convert.ToInt32(MM[destAddress], 2);
+                        PC += 2;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                    }
+
+                    // 执行减法
+                    num = destValue - srcValue;
+
+                    // 存储结果
+                    if (strArray[3] == "000")
+                    {
                         MM[num2] = DecToBin(num);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
-                    if (strArray[3] == "001")                           //目的操作数(R)
+                    else
                     {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
-                        num = num2_num - num1_num;
-                        MM[adr_dec] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        if (adr_dec < 8)
+                        MM[destAddress] = DecToBin(num);
+                        listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        if (destAddress < 8)
                         {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
+                            textBoxes[destAddress].Text = string.Format("{0:X4}", num);
                         }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
-                    else if (strArray[3] == "010")                      //目的操作数(R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
-                        num = num2_num - num1_num;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecToBin(num);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "011")                      //目的操作数@(R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
-                        num = num2_num - num1_num;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecToBin(num);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "100")                     //目的操作数X(R)
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
-                        num = num2_num - num1_num;
-                        MM[adr_dec] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        PC += 2;
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
+                    textBox_BUS.Text = string.Format("{0:X4}", num);
 
-                    //NZVC判断
-                    if (num < 0)
-                    {n = 1;}
-                    else
-                    {n = 0; }
-                    if (num == 0)
-                    {z = 1; }
-                    else
-                    {z = 0;}
-                    if (num > 127 && num < -128)
-                    {v = 1; }
-                    else
-                    { v = 0; }
-                    if (num > 255)
-                    {c = 1; num -= 256; }
-                    else
-                    {c = 0; }
-                    Setpsw(v, c, n, z);
+                    // 更新标志位
+                    UpdateFlags(num, ref v, ref c, ref n, ref z);
                 }
 
                 /*------------- MUL -------------------*/
                 else if (strArray[0] == "0011")
                 {
-                    if (strArray[1] == "001")                           //源操作数(R)
+                    // 获取源操作数
+                    int srcValue = 0;
+                    if (strArray[1] != "100")
                     {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
+                        var src = GetOperand(num1, strArray[1], textBoxes, true);
+                        srcValue = src.value;
                     }
-                    else if (strArray[1] == "010")                      //源操作数(R)+
+                    else
                     {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
-
-                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
-                    }
-                    else if (strArray[1] == "011")                      //源操作数@(R)+
-                    {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2);
-                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num1], 2)], 2);
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
-                        listBoxMemory.Items[num1] = num1.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num1], 2) + 1);
-                        MM[num1] = DecToBin(Convert.ToInt32(MM[num1], 2) + 1);
-
-                        textBoxes[num1].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num1].Text, 16) + 1);
-                    }
-                    else if (strArray[1] == "100")                      //源操作数X(R)
-                    {
-                        string num1_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num1], 2) + X;
-                        num1_in_MM = MM[adr_dec];
-                        num1_num = Convert.ToInt32(num1_in_MM, 2);//得到源操作数
+                        var srcAddr = Convert.ToInt32(MM[num1], 2) + X;
+                        srcValue = Convert.ToInt32(MM[srcAddr], 2);
                         PC += 2;
                         textBox_PC.Text = string.Format("{0:X4}", PC);
                     }
 
-                    if (strArray[3] == "000")                           //目的操作数 R
+                    // 获取目的操作数
+                    int destValue = 0;
+                    int destAddress = -1;
+                    if (strArray[3] != "100")
                     {
-                        num = num2_num * num1_num;
+                        var dest = GetOperand(num2, strArray[3], textBoxes, false);
+                        destValue = dest.value;
+                        destAddress = dest.address;
+                    }
+                    else
+                    {
+                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
+                        destValue = Convert.ToInt32(MM[destAddress], 2);
+                        PC += 2;
+                        textBox_PC.Text = string.Format("{0:X4}", PC);
+                    }
+
+                    // 执行乘法
+                    num = destValue * srcValue;
+
+                    // 存储结果
+                    if (strArray[3] == "000")
+                    {
                         MM[num2] = DecToBin(num);
                         listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
                         textBoxes[num2].Text = string.Format("{0:X4}", num);
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
-                    if (strArray[3] == "001")                           //目的操作数(R)
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
-                        num = num2_num * num1_num;
-                        MM[adr_dec] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-
-                    }
-                    else if (strArray[3] == "010")                      //目的操作数(R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
-                        num = num2_num * num1_num;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecToBin(num);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "011")                      //目的操作数@(R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        adr_dec = Convert.ToInt32(MM[Convert.ToInt32(MM[num2], 2)], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
-                        num = num2_num * num1_num;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecToBin(num);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "100")                     //目的操作数X(R)
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);//得到目的操作数
-                        num = num2_num * num1_num;
-                        MM[adr_dec] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        PC += 2;
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num);
-                        }
-                        textBox_PC.Text = string.Format("{0:X4}", PC);
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-
-                    //NZVC判断
-                    if (num == 0)
-                    {z = 1;}
                     else
-                    {z = 0; }
-                    if (num > 255)
-                    {c = 1;
-                        num -= 256;}
-                    else
-                    {c = 0;}
+                    {
+                        MM[destAddress] = DecToBin(num);
+                        listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        if (destAddress < 8)
+                        {
+                            textBoxes[destAddress].Text = string.Format("{0:X4}", num);
+                        }
+                    }
+                    textBox_BUS.Text = string.Format("{0:X4}", num);
+
+                    // 更新标志位
+                    z = num == 0 ? 1 : 0;
+                    c = num > 255 ? 1 : 0;
+                    if (c == 1) num -= 256;
                     Setpsw(v, c, n, z);
                 }
 
@@ -693,205 +526,89 @@ namespace CPU_Emulator
                 /*-------------- DEC ------------------*/
                 if (strArray[0] == "0101")
                 {
-                    if (strArray[3] == "000")
+                    int destValue = 0;
+                    int destAddress = -1;
+
+                    if (strArray[3] != "100")
                     {
-                        num = num2_num - 1;
-                        textBoxes[num2].Text = string.Format("{0:X4}", num);
-                        MM[num2] = DecToBin(num);
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                        var dest = GetOperand(num2, strArray[3], textBoxes, false);
+                        destValue = dest.value;
+                        destAddress = dest.address;
                     }
-                    else if (strArray[3] == "001")  //DEC (R)
+                    else
                     {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        num = num2_num - 1;
-                        MM[adr_dec] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "010")  //DEC (R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        num = num2_num - 1;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecToBin(num);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "011")   //DEC @(R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        adr_dec = Convert.ToInt32(MM[adr_dec], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        num = num2_num - 1;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecToBin(num);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(MM[num2], 2));
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "100")   //DEC X(R)
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        num = num2_num - 1;
-                        MM[adr_dec] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
+                        destValue = Convert.ToInt32(MM[destAddress], 2);
                         PC += 2;
                         textBox_PC.Text = string.Format("{0:X4}", PC);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
 
-                    //NZVC判断
-                    if (num < 0)
-                    {n = 1;}
+                    num = destValue - 1;
+
+                    // 存储结果
+                    if (strArray[3] == "000")
+                    {
+                        MM[num2] = DecToBin(num);
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", num);
+                    }
                     else
-                    {n = 0; }
-                    if (num == 0)
-                    {z = 1;}
-                    else
-                    { z = 0;}
-                    if (num > 127 && num < -128)
-                    {v = 1; }
-                    else
-                    {v = 0; }
-                    if (num > 255)
-                    { c = 1;
-                        num -= 256; }
-                    else
-                    {c = 0; }
-                    Setpsw(v, c, n, z);
+                    {
+                        MM[destAddress] = DecToBin(num);
+                        listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        if (destAddress < 8)
+                        {
+                            textBoxes[destAddress].Text = string.Format("{0:X4}", num);
+                        }
+                    }
+                    textBox_BUS.Text = string.Format("{0:X4}", num);
+
+                    // 更新标志位
+                    UpdateFlags(num, ref v, ref c, ref n, ref z);
                 }
 
                 /*************** INC ***************/
                 if (strArray[0] == "0100")
                 {
-                    if (strArray[3] == "000")       //INC R
+                    int destValue = 0;
+                    int destAddress = -1;
+
+                    if (strArray[3] != "100")
                     {
-                        num = num2_num + 1;
-                        textBoxes[num2].Text = string.Format("{0:X4}", num);
-                        MM[num2] = DecToBin(num);
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
+                        var dest = GetOperand(num2, strArray[3], textBoxes, false);
+                        destValue = dest.value;
+                        destAddress = dest.address;
                     }
-                    else if (strArray[3] == "001")  //INC (R)
+                    else
                     {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        num = num2_num + 1;
-                        MM[adr_dec] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "010")  //INC (R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        num = num2_num + 1;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecToBin(num);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(textBoxes[num2].Text, 16) + 1);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "011")   //INC @(R)+
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2);
-                        adr_dec = Convert.ToInt32(MM[adr_dec], 2);
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        num = num2_num + 1;
-                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", Convert.ToInt32(MM[num2], 2) + 1);
-                        MM[adr_dec] = DecToBin(num);
-                        MM[num2] = DecToBin(Convert.ToInt32(MM[num2], 2) + 1);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
-                        textBoxes[num2].Text = string.Format("{0:X4}", Convert.ToInt32(MM[num2], 2));
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
-                    }
-                    else if (strArray[3] == "100")   //INC X(R)
-                    {
-                        string num2_in_MM;
-                        int adr_dec = Convert.ToInt32(MM[num2], 2) + X;
-                        num2_in_MM = MM[adr_dec];
-                        num2_num = Convert.ToInt32(num2_in_MM, 2);
-                        num = num2_num + 1;
-                        MM[adr_dec] = DecToBin(num);
-                        listBoxMemory.Items[adr_dec] = adr_dec.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        destAddress = Convert.ToInt32(MM[num2], 2) + X;
+                        destValue = Convert.ToInt32(MM[destAddress], 2);
                         PC += 2;
                         textBox_PC.Text = string.Format("{0:X4}", PC);
-                        if (adr_dec < 8)
-                        {
-                            textBoxes[adr_dec].Text = String.Format("{0:X4}", num1_num);
-                        }
-                        textBox_BUS.Text = String.Format("{0:X4}", num);
                     }
 
-                    //NVZC判断
-                    if (num < 0)
-                    { n = 1;}
+                    num = destValue + 1;
+
+                    // 存储结果
+                    if (strArray[3] == "000")
+                    {
+                        MM[num2] = DecToBin(num);
+                        listBoxMemory.Items[num2] = num2.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        textBoxes[num2].Text = string.Format("{0:X4}", num);
+                    }
                     else
-                    {n = 0; }
-                    if (num == 0)
-                    {z = 1; }
-                    else
-                    {z = 0; }
-                    if (num > 127 && num < -128)
-                    {v = 1; }
-                    else
-                    {v = 0;}
-                    if (num > 255)
-                    { c = 1;
-                        num -= 256;}
-                    else
-                    { c = 0;}
-                    Setpsw(v, c, n, z);
+                    {
+                        MM[destAddress] = DecToBin(num);
+                        listBoxMemory.Items[destAddress] = destAddress.ToString("X4") + ":" + String.Format("{0:X2}", num);
+                        if (destAddress < 8)
+                        {
+                            textBoxes[destAddress].Text = string.Format("{0:X4}", num);
+                        }
+                    }
+                    textBox_BUS.Text = string.Format("{0:X4}", num);
+
+                    // 更新标志位
+                    UpdateFlags(num, ref v, ref c, ref n, ref z);
                 }
 
                 /***************** ST ******************/
@@ -951,6 +668,7 @@ namespace CPU_Emulator
                 }
                 textBoxMemUnit.Text = string.Format("{0:X2}", num);           //显示主存单元            
             }
+
             /*************** LDI ***************/
             if (strArray[0] == "1110")
             {
@@ -1248,7 +966,7 @@ namespace CPU_Emulator
                                     LDI_NUM = '0' + LDI_NUM;
                                 }
                             }
-                            //String[] ApartOfMacCode = MachineCode[2].Split(new char[] { ' ' });
+                            String[] ApartOfMacCode = MachineCode[2].Split(new char[] { ' ' });
                             FinMacCode = MachineCode[0] + " 0" + MachineCode[2] + ' ' + LDI_NUM;
                         }
                         if (strArray[0].ToUpper() == "JC")    //LDI和LD的机器码显示为特殊格式

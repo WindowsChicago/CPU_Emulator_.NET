@@ -697,7 +697,7 @@
             this.listBoxMicroInst.Location = new System.Drawing.Point(1083, 75);
             this.listBoxMicroInst.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.listBoxMicroInst.Name = "listBoxMicroInst";
-            this.listBoxMicroInst.Size = new System.Drawing.Size(734, 289);
+            this.listBoxMicroInst.Size = new System.Drawing.Size(396, 289);
             this.listBoxMicroInst.TabIndex = 0;
             // 
             // textBox_InstValue
@@ -796,7 +796,7 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.White;
-            this.ClientSize = new System.Drawing.Size(1829, 1055);
+            this.ClientSize = new System.Drawing.Size(1792, 1055);
             this.Controls.Add(this.label13);
             this.Controls.Add(this.btnManualExe);
             this.Controls.Add(this.textBoxManualExe);
