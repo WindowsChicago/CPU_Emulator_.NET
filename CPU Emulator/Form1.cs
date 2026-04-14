@@ -16,6 +16,8 @@ namespace CPU_Emulator
 
     public partial class Form1 : Form
     {
+        // 在Form1类中添加私有字段
+        private bool isFirstStep = true;
         String[] MM = new string[65536];   //主存
         int PC = 32;                    //16进制的1000，PC从1000开始
         int X;                            //变址寻址的位移量  /*HSVNZC*/
@@ -61,12 +63,19 @@ namespace CPU_Emulator
             autoTimer = new System.Windows.Forms.Timer();
             autoTimer.Interval = 300; // 300毫秒 = 0.3秒
             autoTimer.Tick += new EventHandler(AutoTimer_Tick);
-            // 初始化时禁用按钮
-            btnAutoStart.Enabled = false;
-            btnOneStep.Enabled = false;
-            btnReset.Enabled = false;
-            btnQuickStart.Enabled = false;
-            btnClear.Enabled = false;
+
+            // 初始化流水线面板
+            panelPipeline.Paint += (s, args) => DrawPipeline();
+            // 初始化流水线状态
+            pipelineGrid.Clear();
+            for (int i = 0; i < 4; i++) // 4个功能段
+            {
+                pipelineGrid.Add(new List<int>());
+            }
+            currentCycle = 0;
+            DrawPipeline(); // 绘制初始状态
+                            // 在Form1_Load中初始化isFirstStep
+            isFirstStep = true; // 添加到Form1_Load方法末尾
         }
         // 定时器的Tick事件处理
         private void AutoTimer_Tick(object sender, EventArgs e)
@@ -75,7 +84,6 @@ namespace CPU_Emulator
             if (lzlabel_finish.Text != "已执行完毕！")
             {
                 btnOneStep_Click(this, EventArgs.Empty);
-
             }
             else
             {
@@ -83,7 +91,6 @@ namespace CPU_Emulator
                 isAutoExecuting = false;
                 //MessageBox.Show("已执行完毕！");
             }
-
         }
 
         /******************通用复位函数****************/
@@ -132,7 +139,14 @@ namespace CPU_Emulator
             circle = 0;
             PC = 32;
 
-
+            // 初始化流水线状态
+            pipelineGrid.Clear();
+            for (int i = 0; i < 4; i++) // 4个功能段
+            {
+                pipelineGrid.Add(new List<int>());
+            }
+            currentCycle = 0;
+            DrawPipeline(); // 绘制初始状态
         }
 
         /*---------------- 汇编指令和机器指令同步选中状态------------------*/
@@ -190,15 +204,6 @@ namespace CPU_Emulator
                     listBoxInstMemory.Items.Add(instAddr + ":" + instValue);
                 }
             }
-            // 在文件导入成功后启用按钮
-            if (listBoxAssemInst.Items.Count > 0)
-            {
-                btnAutoStart.Enabled = true;
-                btnOneStep.Enabled = true;
-                btnReset.Enabled = true;
-                btnQuickStart.Enabled = true;
-                btnClear.Enabled = true;
-            }
         }
 
         //手动输入指令
@@ -231,15 +236,6 @@ namespace CPU_Emulator
 
                 textBoxManualExe.Clear();
 
-            }
-            // 在手动输入成功后启用按钮
-            if (listBoxAssemInst.Items.Count > 0)
-            {
-                btnAutoStart.Enabled = true;
-                btnOneStep.Enabled = true;
-                btnReset.Enabled = true;
-                btnQuickStart.Enabled = true;
-                btnClear.Enabled = true;
             }
         }
 
@@ -642,6 +638,34 @@ namespace CPU_Emulator
                     lzlabel_finish.Text = " ";
                 }
             }
+
+            // 扩展流水线网格到当前周期
+            for (int i = 0; i < 4; i++)
+            {
+                while (pipelineGrid[i].Count <= currentCycle)
+                {
+                    pipelineGrid[i].Add(-1); // -1 表示空闲
+                }
+            }
+
+            // 如果是第一次执行，确保在T0周期记录
+            if (isFirstStep)
+            {
+                pipelineGrid[circle][currentCycle] = times;
+                isFirstStep = false;
+            }
+            else
+            {
+                // 记录当前指令在当前功能段
+                pipelineGrid[circle][currentCycle] = times;
+            }
+
+            // 增加时钟周期计数
+            currentCycle++;
+
+            // 使用Invalidate代替直接绘制
+            panelPipeline.Invalidate();
+
             circle += 1;
         }
         //开始执行按钮
@@ -659,6 +683,7 @@ namespace CPU_Emulator
                 isAutoExecuting = true;
                 autoTimer.Start();
             }
+
         }
 
         //重置
@@ -674,6 +699,7 @@ namespace CPU_Emulator
             fs2.Close();
             ResetData();
             lzlabel_finish.Text = " ";
+            DrawPipeline(); // 确保重置后重绘
         }
 
         //保存文件
@@ -2057,58 +2083,111 @@ namespace CPU_Emulator
             return binaryNum.PadLeft(8, '0'); // 保证返回8位
         }
 
-        private void btnQuickStart_Click(object sender, EventArgs e)
+        // 在 Form1 类中添加以下变量
+        private List<List<int>> pipelineGrid = new List<List<int>>();
+        private int currentCycle = 0;
+        private int maxDisplayCycles = 15; // 最多显示15个时钟周期
+
+        private void DrawPipeline()
         {
-            FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
-            StreamWriter sw1 = new StreamWriter(fs2);
-            sw1.WriteLine("开始执行汇编指令");
-            sw1.Close();
-            fs2.Close();
-            btnOneStep_Click(this, e);
-            while (lzlabel_finish.Text != "已执行完毕！")
+            if (panelPipeline == null) return;
+
+            using (Graphics g = panelPipeline.CreateGraphics())
             {
-                btnOneStep_Click(this, e);
+                g.Clear(Color.White);
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+                // 设置绘制参数
+                int cellSize = 25;
+                int margin = 30;
+                int startX = margin;
+                int startY = margin;
+
+                // 绘制功能段标签
+                string[] stageNames = { "取指 FT", "源操作 ST", "目的操作 DT", "执行 ET" };
+                Font stageFont = new Font("Microsoft YaHei", 8, FontStyle.Bold);
+
+                for (int i = 0; i < 4; i++)
+                {
+                    g.DrawString(stageNames[i], stageFont, Brushes.Black, 5, startY + i * cellSize + 5);
+                }
+
+                // 确定显示的周期范围
+                int startCycle = Math.Max(0, currentCycle - maxDisplayCycles);
+                int displayCycles = Math.Min(maxDisplayCycles, currentCycle);
+
+                // 绘制周期标签
+                for (int cycle = 0; cycle < displayCycles; cycle++)
+                {
+                    int actualCycle = startCycle + cycle;
+                    g.DrawString($"T{actualCycle}", stageFont, Brushes.Black,
+                                 startX + cycle * cellSize + 5, startY - 20);
+                }
+
+                // 绘制流水线网格
+                for (int stage = 0; stage < 4; stage++)
+                {
+                    for (int cycle = 0; cycle < displayCycles; cycle++)
+                    {
+                        int actualCycle = startCycle + cycle;
+
+                        if (actualCycle < pipelineGrid[stage].Count)
+                        {
+                            int instIndex = pipelineGrid[stage][actualCycle];
+
+                            // 修改：在ET阶段，如果当前为空闲，且上一周期有指令，则显示上一周期的指令
+                            if (stage == 3 && instIndex == -1 && actualCycle > 0)
+                            {
+                                if (actualCycle - 1 < pipelineGrid[stage].Count)
+                                {
+                                    int prevIndex = pipelineGrid[stage][actualCycle - 1];
+                                    if (prevIndex >= 0)
+                                    {
+                                        instIndex = prevIndex;
+                                    }
+                                }
+                            }
+
+                            Rectangle rect = new Rectangle(
+                                startX + cycle * cellSize,
+                                startY + stage * cellSize,
+                                cellSize - 2,
+                                cellSize - 2
+                            );
+
+                            if (instIndex >= 0)
+                            {
+                                Color cellColor = GetInstructionColor(instIndex);
+                                using (Brush brush = new SolidBrush(cellColor))
+                                {
+                                    g.FillRectangle(brush, rect);
+                                }
+                                g.DrawString($"I{instIndex}", this.Font, Brushes.White,
+                                             rect.X + 3, rect.Y + 5);
+                            }
+                            else
+                            {
+                                g.FillRectangle(Brushes.White, rect);
+                            }
+
+                            g.DrawRectangle(Pens.Gray, rect);
+                        }
+                    }
+                }
             }
         }
 
-        private void btnClear_Click(object sender, EventArgs e)
+        // 为不同指令生成不同颜色
+        private Color GetInstructionColor(int instIndex)
         {
-            // 停止自动执行
-            autoTimer.Stop();
-            isAutoExecuting = false;
-
-            // 调用现有的重置功能
-            ResetData();
-
-            // 清空指令相关控件
-            listBoxAssemInst.Items.Clear();
-            listBoxMachineInst.Items.Clear();
-            listBoxInstMemory.Items.Clear();
-
-            // 重置执行状态
-            times = 0;
-            timeso = 0;
-            circle = 0;
-            PC = 32;
-            textBox_PC.Text = "0020";
-
-            // 清空微指令显示
-            textBoxMicroInst.Clear();
-
-            // 清除完成提示
-            lzlabel_finish.Text = " ";
-
-            // 记录操作日志
-            FileStream fs2 = new FileStream("运行过程.txt", FileMode.Append, FileAccess.Write);
-            StreamWriter sw1 = new StreamWriter(fs2);
-            sw1.WriteLine("清空所有指令和状态");
-            sw1.Close();
-            fs2.Close();
-            btnAutoStart.Enabled = false;
-            btnOneStep.Enabled = false;
-            btnReset.Enabled = false;
-            btnQuickStart.Enabled = false;
-            btnClear.Enabled = false;
+            // 使用指令索引生成不同颜色
+            return Color.FromArgb(
+                128,
+                (instIndex * 50) % 256,
+                (instIndex * 100) % 256,
+                (instIndex * 150) % 256
+            );
         }
+
     }
 }
